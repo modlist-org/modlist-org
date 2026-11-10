@@ -339,7 +339,7 @@ interface ModItem {
     globalName?: string
     avatar?: string
     isVerifiedDeveloper: boolean
-  }
+  } | null
   organization?: { _id: string; name: string } | null
   transferToUserId?: string | null
   collaboratorIds: SearchUserItem[]
@@ -443,7 +443,7 @@ const isAuthorOrAdmin = computed(() => {
   if (user.value.isAdmin) return true
   return mod.value.organization
     ? myOrgRoles.value[mod.value.organization._id] === 'owner'
-    : mod.value.authorId._id === user.value.id
+    : mod.value.authorId?._id === user.value.id
 })
 watch(user, async (u) => {
   if (!u) return
@@ -562,9 +562,9 @@ const searchUsers = () => {
       const data = await $fetch<{ users: SearchUserItem[] }>('/api/users/search', {
         params: { q: collabSearchQuery.value }
       })
-      // Filter out main author, current user and already added collabs
+      // Filter out the author and already added collabs
       searchResults.value = (data.users || []).filter(
-        (u) => u._id !== mod.value?.authorId._id &&
+        (u) => u._id !== mod.value?.authorId?._id &&
                     !selectedCollabs.value.some((sc) => sc._id === u._id)
       )
     } catch (e) {

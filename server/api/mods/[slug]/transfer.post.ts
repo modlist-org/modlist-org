@@ -44,12 +44,12 @@ export default defineEventHandler(async (event) => {
       const memberIds = db.select({ id: organizationMembers.userId }).from(organizationMembers)
         .where(and(eq(organizationMembers.organizationId, organizationId), eq(organizationMembers.status, 'accepted')))
       await db.batch([
-        db.update(mods).set({ organizationId, transferToUserId: null, updatedAt: now }).where(eq(mods.id, mod.id)),
+        db.update(mods).set({ organizationId, authorId: null, transferToUserId: null, updatedAt: now }).where(eq(mods.id, mod.id)),
         db.delete(modCollaborators).where(and(eq(modCollaborators.modId, mod.id), inArray(modCollaborators.userId, memberIds)))
       ])
     } else {
-      // Leaving an organization hands the mod to whoever moved it out (admins keep the recorded author)
-      const authorId = currentUser.isAdmin ? mod.authorId : currentUser.id
+      // Leaving an organization hands the mod to whoever moved it out (a personal mod just keeps its author)
+      const authorId = mod.organizationId ? currentUser.id : mod.authorId!
       await db.batch([
         db.update(mods).set({ organizationId: null, authorId, updatedAt: now }).where(eq(mods.id, mod.id)),
         db.delete(modCollaborators).where(and(eq(modCollaborators.modId, mod.id), eq(modCollaborators.userId, authorId)))
@@ -58,7 +58,7 @@ export default defineEventHandler(async (event) => {
     return { success: true, transferred: true }
   }
 
-  const [toUserId] = await validateUserIds(db, [body.toUserId], mod.authorId)
+  const [toUserId] = await validateUserIds(db, [body.toUserId], mod.authorId ?? undefined)
   if (!toUserId) {
     throw createError({ statusCode: 400, statusMessage: 'Choose a valid user other than the current owner.' })
   }

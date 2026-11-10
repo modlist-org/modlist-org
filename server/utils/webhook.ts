@@ -17,6 +17,7 @@ interface WebhookMod {
   sourceUrl?: string
   communityUrl?: string
   authorId?: WebhookUser | null
+  organization?: { name: string } | null
   versions?: {
     version: string
     downloadUrl: string
@@ -257,7 +258,7 @@ export async function sendFeaturedWebhook(
 
   const gameName = gamesOf(mod).map(gameLabel).join(', ')
 
-  let authorName = 'Unknown'
+  let authorName = mod.organization?.name || 'Unknown'
   if (mod.authorId) {
     authorName = mod.authorId.globalName || mod.authorId.username || 'Unknown'
   }

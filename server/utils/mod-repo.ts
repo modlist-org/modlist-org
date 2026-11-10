@@ -117,7 +117,7 @@ export async function hydrateMods(db: Db, rows: ModRow[]): Promise<ModDto[]> {
       .where(inArray(modDependencies.modId, modIds))
       .orderBy(asc(modDependencies.position)),
     db.select().from(users).where(or(
-      inArray(users.id, idList(rows.map((m) => m.authorId))),
+      inArray(users.id, idList(rows.map((m) => m.authorId).filter((id): id is string => !!id))),
       inArray(users.id, db.select({ id: modCollaborators.userId }).from(modCollaborators).where(inArray(modCollaborators.modId, modIds))),
       inArray(users.id, db.select({ id: modVersions.submittedBy }).from(modVersions).where(inArray(modVersions.modId, modIds)))
     )),
@@ -163,7 +163,7 @@ export async function hydrateMods(db: Db, rows: ModRow[]): Promise<ModDto[]> {
       game: mod.game,
       games: modGames(mod),
       categories: mod.categories,
-      authorId: userMap.get(mod.authorId) ?? null,
+      authorId: (mod.authorId && userMap.get(mod.authorId)) || null,
       organization: org
         ? { _id: org.id, name: org.name, slug: org.slug, logo: org.logo, memberIds: orgMemberRows.filter((m) => m.organizationId === org.id).map((m) => m.userId) }
         : null,
@@ -289,7 +289,7 @@ export async function isModOwner(db: Db, mod: ModRow, user: { id: string; isAdmi
 }
 
 export async function canManageMod(db: Db, mod: ModRow, user: { id: string; isAdmin: boolean }) {
-  // An organization-owned mod ignores its original author; access comes from membership
+  // An organization-owned mod has no author; access comes from membership
   if (user.isAdmin || (!mod.organizationId && mod.authorId === user.id)) return true
   const accepted = await getCollaboratorIds(db, mod.id, 'accepted')
   if (accepted.includes(user.id)) return true

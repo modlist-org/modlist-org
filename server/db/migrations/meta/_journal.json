@@ -50,6 +50,20 @@
       "when": 1792293141346,
       "tag": "0006_version_files",
       "breakpoints": true
+    },
+    {
+      "idx": 7,
+      "version": "6",
+      "when": 1794288562411,
+      "tag": "0007_drop_org_member_collaborators",
+      "breakpoints": true
+    },
+    {
+      "idx": 8,
+      "version": "6",
+      "when": 1794288759665,
+      "tag": "0008_org_mods_drop_author",
+      "breakpoints": true
     }
   ]
 }

@@ -30,8 +30,8 @@
             </div>
             <div v-if="inv.kind !== 'org'" class="invite-meta">
               <span>{{ t('mod.details.creator_label') }}</span>
-              <img :src="inv.authorId?.avatar || '/images/default_avatar.png'" alt="" @error="onAvatarError">
-              <span class="invite-author">{{ inv.authorId?.globalName || inv.authorId?.username }}</span>
+              <img v-if="inv.authorId" :src="inv.authorId.avatar || '/images/default_avatar.png'" alt="" @error="onAvatarError">
+              <span class="invite-author">{{ inv.authorId?.globalName || inv.authorId?.username || inv.organization?.name }}</span>
               <VerifiedMark v-if="inv.authorId?.isVerifiedDeveloper" v-tooltip="t('mod.details.verified_source')" />
             </div>
           </div>
@@ -91,7 +91,7 @@
 
             <div class="mod-authors">
               <div class="avatar-stack">
-                <img :src="mod.authorId?.avatar || '/images/default_avatar.png'" alt="" @error="onAvatarError">
+                <img v-if="mod.authorId" :src="mod.authorId.avatar || '/images/default_avatar.png'" alt="" @error="onAvatarError">
                 <template v-if="mod.collaboratorIds && mod.collaboratorIds.length > 0">
                   <img
                     v-for="collab in mod.collaboratorIds.slice(0, 2)"
@@ -182,7 +182,8 @@ interface ModItem {
     globalName?: string
     avatar?: string
     isVerifiedDeveloper: boolean
-  }
+  } | null
+  organization?: { name: string } | null
   collaboratorIds?: Array<{
     _id: string
     username: string
@@ -211,7 +212,7 @@ useSeoMeta({
 })
 
 const getAuthorsText = (mod: ModItem) => {
-  const names = []
+  const names = mod.organization ? [mod.organization.name] : []
   if (mod.authorId) {
     names.push(mod.authorId.globalName || mod.authorId.username)
   }
@@ -228,7 +229,7 @@ const getAuthorsText = (mod: ModItem) => {
 }
 
 const getFullAuthorsText = (mod: ModItem) => {
-  const names = []
+  const names = mod.organization ? [mod.organization.name] : []
   if (mod.authorId) {
     names.push(mod.authorId.globalName || mod.authorId.username)
   }

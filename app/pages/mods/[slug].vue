@@ -663,7 +663,7 @@ interface ModItem {
   game: 'adofai' | 'rhythm-doctor' | 'dancing-line'
   games?: string[]
   categories: Array<'ui' | 'gameplay' | 'utility' | 'visuals' | 'library'>
-  authorId: CreatorUser
+  authorId: CreatorUser | null
   collaboratorIds: CreatorUser[]
   pendingEdit?: PendingEdit | null
   isApproved: boolean

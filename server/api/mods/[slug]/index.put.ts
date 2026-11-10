@@ -156,10 +156,10 @@ export default defineEventHandler(async (event) => {
       }
     }
 
-    // Only the author or an admin can manage collaborators; new collaborators must accept an invitation
+    // Only the owner or an admin can manage collaborators; new collaborators must accept an invitation.
     if (collaboratorIds !== undefined && (isOwner || isAdmin)) {
       const members = mod.organizationId ? await orgMemberIds(db, mod.organizationId) : []
-      const requested = (await validateUserIds(db, collaboratorIds, mod.authorId)).filter((id) => !members.includes(id))
+      const requested = (await validateUserIds(db, collaboratorIds, mod.authorId ?? undefined)).filter((id) => !members.includes(id))
       const accepted = await getCollaboratorIds(db, mod.id, 'accepted')
       const nextAccepted = requested.filter((id) => accepted.includes(id))
       const nextPending = requested.filter((id) => !accepted.includes(id))

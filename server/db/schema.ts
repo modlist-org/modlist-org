@@ -106,7 +106,8 @@ export const mods = sqliteTable('mods', {
   game: text('game', { enum: GAMES }).notNull(),
   games: text('games', { mode: 'json' }).$type<Game[]>().notNull().default(sql`'[]'`),
   categories: text('categories', { mode: 'json' }).$type<Category[]>().notNull(),
-  authorId: text('author_id').notNull(),
+  // Owner of a personal mod; null when an organization owns it
+  authorId: text('author_id'),
   organizationId: text('organization_id').references(() => organizations.id, { onDelete: 'set null' }),
   // Set for every mod since migration 0003; null only transiently
   defaultBranchId: text('default_branch_id'),

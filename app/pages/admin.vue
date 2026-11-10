@@ -118,7 +118,7 @@
             <footer class="review-foot">
               <span class="review-foot-label">{{ t('admin.submitted_by') }}</span>
               <img :src="mod.authorId?.avatar || '/images/default_avatar.png'" alt="" class="avatar-xs" @error="onAvatarError">
-              <span class="review-foot-name">{{ mod.authorId?.globalName || mod.authorId?.username }}</span>
+              <span class="review-foot-name">{{ mod.authorId?.globalName || mod.authorId?.username || mod.organization?.name }}</span>
               <VerifiedMark v-if="mod.authorId?.isVerifiedDeveloper" v-tooltip="t('mod.details.verified_source')" />
             </footer>
           </article>
@@ -207,7 +207,7 @@
                   <span class="review-meta-user">
                     {{ t('admin.proposed_by') }}
                     <img :src="mod.authorId?.avatar || '/images/default_avatar.png'" alt="" class="avatar-xs" @error="onAvatarError">
-                    <span class="review-foot-name">{{ mod.authorId?.globalName || mod.authorId?.username }}</span>
+                    <span class="review-foot-name">{{ mod.authorId?.globalName || mod.authorId?.username || mod.organization?.name }}</span>
                     <VerifiedMark v-if="mod.authorId?.isVerifiedDeveloper" v-tooltip="t('mod.details.verified_source')" />
                   </span>
                 </div>
@@ -571,7 +571,8 @@ interface ModItem {
   game: 'adofai' | 'rhythm-doctor' | 'dancing-line'
   games?: string[]
   categories: Array<'ui' | 'gameplay' | 'utility' | 'visuals' | 'library'>
-  authorId: CreatorUser
+  authorId: CreatorUser | null
+  organization?: { name: string } | null
   isApproved: boolean
   createdAt: string
   versions: ModVersion[]

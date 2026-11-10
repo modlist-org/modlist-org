@@ -123,7 +123,7 @@ export default defineEventHandler(async (event) => {
         summary,
         description: description || '',
         translations: normalizeTranslations(translations),
-        authorId: currentUser.id,
+        authorId: organizationId ? null : currentUser.id,
         organizationId: organizationId || null,
         defaultBranchId: mainBranchId,
         betaBranchId,
