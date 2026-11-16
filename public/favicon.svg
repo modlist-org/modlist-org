@@ -1,4 +1,5 @@
 <svg  viewBox="0 0 300 291" fill="none" xmlns="http://www.w3.org/2000/svg">
+  <!-- Based on Heroicons (https://github.com/tailwindlabs/heroicons), MIT License, Copyright (c) Tailwind Labs, Inc. See NOTICE.md -->
   <style>
     .logo-path {
       fill: #1f2026; /* Dark color for light mode browsers */
