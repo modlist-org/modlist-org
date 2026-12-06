@@ -17,7 +17,7 @@
             @input="debouncedFetch"
           >
         </div>
-        <a href="https://github.com/modlist-org/modlist_org_app/releases/latest" target="_blank" rel="noopener" class="hero-app-link">
+        <a href="https://neoumm.modlist.org" target="_blank" rel="noopener" class="hero-app-link">
           <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 15V3m0 12-4-4m4 4 4-4M2 17l.62 2.48A2 2 0 0 0 4.56 21h14.88a2 2 0 0 0 1.94-1.52L22 17" /></svg>
           {{ t('home.get_app') }}
         </a>

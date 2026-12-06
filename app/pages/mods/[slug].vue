@@ -711,15 +711,11 @@ const triggerDownloadModal = (downloadUrl: string) => {
   pendingDownloadUrl.value = downloadUrl
   if (!mod.value) return
 
-  const isBeta = downloadUrl.includes('beta=true')
-  const protocolUrl = `modlist://install/${mod.value.slug}${isBeta ? '?beta=true' : ''}`
-
   showAppRecommendModal.value = true
-  window.location.href = protocolUrl
 }
 
 const handleAppDownload = () => {
-  window.open('https://github.com/modlist-org/modlist_org_app/releases/latest', '_blank')
+  window.open('https://neoumm.modlist.org', '_blank', 'noopener')
   showAppRecommendModal.value = false
 }
 
