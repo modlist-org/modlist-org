@@ -12,6 +12,8 @@ export default defineEventHandler(async (event) => {
   const state = query.state
   const expectedState = getCookie(event, 'oauth_state')
   deleteCookie(event, 'oauth_state', { path: '/api/auth' })
+  const next = getCookie(event, 'login_next')
+  deleteCookie(event, 'login_next', { path: '/api/auth' })
 
   if (typeof state !== 'string' || !expectedState || state !== expectedState) {
     throw createError({
@@ -103,8 +105,8 @@ export default defineEventHandler(async (event) => {
       maxAge: 7 * 24 * 3600 // 7 days
     })
 
-    // 6. Redirect back to homepage
-    return sendRedirect(event, '/')
+    // 6. Redirect back to where login started (checked in login.get.ts), or the homepage
+    return sendRedirect(event, next && /^\/(?![/\\])/.test(next) ? next : '/')
   } catch (error) {
     console.error('Discord login callback error:', error)
     throw createError({

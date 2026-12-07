@@ -184,6 +184,17 @@ export const modVersions = sqliteTable('mod_versions', {
   index('mod_versions_pending_idx').on(t.isApproved)
 ])
 
+// Pending CLI logins (OAuth device authorization grant, RFC 8628); a row lives until its token is collected or it expires
+export const deviceCodes = sqliteTable('device_codes', {
+  // SHA-256 of the device code; the code itself is only ever known to the CLI
+  id: text('id').primaryKey(),
+  userCode: text('user_code').notNull().unique(),
+  // Set when a signed-in user approves the code
+  userId: text('user_id'),
+  denied: integer('denied', { mode: 'boolean' }).notNull().default(false),
+  expiresAt: integer('expires_at', { mode: 'timestamp_ms' }).notNull()
+})
+
 export type UserRow = typeof users.$inferSelect
 export type ModRow = typeof mods.$inferSelect
 export type ModVersionRow = typeof modVersions.$inferSelect

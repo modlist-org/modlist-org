@@ -22,6 +22,18 @@ export default defineEventHandler(async (event) => {
     maxAge: 600
   })
 
+  // Where to land after login; only paths on this site, never `//host` or `/\host`
+  const next = getQuery(event).next
+  if (typeof next === 'string' && /^\/(?![/\\])/.test(next)) {
+    setCookie(event, 'login_next', next, {
+      httpOnly: true,
+      secure: !import.meta.dev,
+      sameSite: 'lax',
+      path: '/api/auth',
+      maxAge: 600
+    })
+  }
+
   const oauthUrl = `https://discord.com/api/oauth2/authorize?client_id=${clientId}&redirect_uri=${encodeURIComponent(
     redirectUri
   )}&response_type=code&scope=identify&state=${state}`
