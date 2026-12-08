@@ -127,12 +127,6 @@ export async function sendDiscordWebhook(
   const gameVersionStr = latestVerObj?.gameVersion || ''
   const isBeta = (latestVerObj as { isBeta?: boolean })?.isBeta || false
 
-  // Credit whoever uploaded this version (may be a collaborator), not the mod owner.
-  // Version numbers are unique per mod, so match the hydrated version by number.
-  const uploader = mod.versions?.find((v) => v.version === versionStr)?.submittedBy || mod.authorId
-  const authorName = uploader ? (uploader.globalName || uploader.username || 'Unknown') : 'Unknown'
-  const authorIconUrl = uploader?.avatar && /^https?:\/\//.test(uploader.avatar) ? uploader.avatar : ''
-
   // Determine Title and Color
   let embedTitle = isUpdate ? `🚀 Mod Updated: ${mod.name}` : `🆕 New Mod: ${mod.name}`
   let embedColor = isUpdate ? 6276001 : 7108863 // #5fc391 (greenish) for update, #6c78ff for new
@@ -166,10 +160,6 @@ export async function sendDiscordWebhook(
         inline: true
       }
     ],
-    author: {
-      name: isUpdate ? `Updated by ${authorName}` : `Submitted by ${authorName}`,
-      icon_url: authorIconUrl || undefined
-    },
     footer: {
       text: 'modlist.org'
     },
@@ -258,11 +248,6 @@ export async function sendFeaturedWebhook(
 
   const gameName = gamesOf(mod).map(gameLabel).join(', ')
 
-  let authorName = mod.organization?.name || 'Unknown'
-  if (mod.authorId) {
-    authorName = mod.authorId.globalName || mod.authorId.username || 'Unknown'
-  }
-
   const embed: DiscordEmbed = {
     title: isFeatured ? `⭐ Featured Mod: ${mod.name}` : `⚠️ Unfeatured Mod: ${mod.name}`,
     url: modUrl,
@@ -275,11 +260,6 @@ export async function sendFeaturedWebhook(
       {
         name: gamesOf(mod).length > 1 ? '🎮 Games' : '🎮 Game',
         value: gameName,
-        inline: true
-      },
-      {
-        name: '👤 Creator',
-        value: authorName,
         inline: true
       }
     ],
