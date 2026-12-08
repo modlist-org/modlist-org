@@ -16,7 +16,7 @@
 
       <h2>1. 개인정보의 처리 목적, 수집 항목 및 법적 근거</h2>
       <p>
-        서비스는 비로그인 상태에서도 모드 탐색 및 다운로드를 이용할 수 있으며, Discord 로그인 및 모드 등록·관리 기능을 이용하는 경우 「개인정보 보호법」 제15조 제1항 제4호(이용계약의 체결 및 이행)에 따라 별도의 동의 절차 없이 서비스 제공에 필요한 최소한의 정보만을 수집·처리합니다. 직접 이메일로 문의하시는 경우에는 이용자가 자발적으로 제공한 정보에 한해 문의 응대 목적으로 처리합니다.
+        서비스는 비로그인 상태에서도 모드 탐색 및 다운로드를 이용할 수 있으며, Discord 로그인 및 모드 등록·관리 기능을 이용하는 경우 「개인정보 보호법」 제15조 제1항 제4호(이용계약의 체결 및 이행)에 따라 별도의 동의 절차 없이 서비스 제공에 필요한 최소한의 정보만을 수집·처리합니다. 직접 이메일로 문의하거나 저작권 신고 등을 접수하시는 경우에는 「개인정보 보호법」 제15조 제1항 제6호(개인정보처리자의 정당한 이익)에 따라 요청 처리 및 회신에 필요한 범위에서 처리합니다.
       </p>
       <div class="table-wrap">
         <table>
@@ -79,7 +79,7 @@
       <h2>4. 개인정보의 제3자 제공 및 공개 범위</h2>
       <ul>
         <li>서비스는 이용자의 개인정보를 원칙적으로 외부에 제공하지 않습니다. 다만, 이용자가 사전에 동의한 경우 또는 법령의 규정에 의거한 경우에는 예외로 합니다.</li>
-        <li><strong>공개 게시 및 Discord 알림(Webhook)</strong>: 이용자가 공개 모드, 버전 또는 조직을 등록하고 승인된 경우, 작성자의 표시 이름(또는 사용자명), 아바타 이미지 URL 및 모드 정보는 웹사이트에 공개되며 공식 Discord 서버 알림 채널(Discord Inc., 미국)에도 Webhook을 통해 전송·공개됩니다.</li>
+        <li><strong>공개 게시 및 Discord 알림(Webhook)</strong>: 이용자가 공개 모드, 버전 또는 조직을 등록하고 승인된 경우, 작성자의 표시 이름(또는 사용자명)과 아바타 이미지는 웹사이트에만 공개됩니다. 공식 Discord 서버 알림 채널(Webhook)에는 작성자 개인정보를 제외하고 모드 정보(모드명, 설명, 버전, 링크 등)만 전송됩니다.</li>
       </ul>
 
       <h2>5. 개인정보 처리위탁 및 국외 이전</h2>
@@ -108,7 +108,7 @@
       </div>
       <ul>
         <li><strong>국외 이전 거부 방법 및 효과</strong>: 비로그인 방문을 포함한 모든 웹 요청은 호스팅 인프라인 Cloudflare를 경유하므로, 접속 정보의 국외 이전을 거부하려면 서비스 이용을 중단하셔야 합니다. 로그인 계정에 저장된 데이터의 국외 보관 중단을 원하시는 경우 <a href="mailto:admin@modlist.org">admin@modlist.org</a>로 계정 삭제를 요청하실 수 있으며, 이 경우 로그인 기반의 모드 등록·수정·협업 기능 이용이 제한됩니다.</li>
-        <li>Discord OAuth2 로그인·프로필 동기화는 위탁 보관이 아니라 외부 인증 공급자(Discord Inc., 미국)로부터 이용자 정보를 조회·수집하는 구조(제1조 참조)이며, 승인된 공개 모드의 공식 Discord 채널 알림 전송은 제4조의 공개 범위에 따릅니다.</li>
+        <li>Discord OAuth2 로그인·프로필 동기화는 위탁 보관이 아니라 외부 인증 공급자(Discord Inc., 미국)로부터 이용자 정보를 조회·수집하는 구조(제1조 참조)이며, 공식 Discord 채널 알림(Webhook)에는 개인정보가 포함되지 않습니다(제4조 참조).</li>
       </ul>
 
       <h2>6. 쿠키 및 로컬 스토리지의 설치·운영 및 거부</h2>
@@ -197,7 +197,7 @@
 
       <h2>1. Information We Collect, Purpose &amp; Legal Basis</h2>
       <p>
-        You can browse and download mods without signing in. When you sign in with Discord or submit and manage mods, we process only the minimal data necessary to enter into and perform the service agreement (Article 15(1)(4) of the Korean Personal Information Protection Act (PIPA)), without a separate consent checkbox. If you email us directly, we process the information you voluntarily provide to respond to your inquiry.
+        You can browse and download mods without signing in. When you sign in with Discord or submit and manage mods, we process only the minimal data necessary to enter into and perform the service agreement (Article 15(1)(4) of the Korean Personal Information Protection Act (PIPA)), without a separate consent checkbox. If you email us directly for support, copyright claims, or privacy requests, we process the information provided pursuant to Article 15(1)(6) of the Korean Personal Information Protection Act (legitimate interests of the controller) strictly as needed to handle and respond to your request.
       </p>
       <div class="table-wrap">
         <table>
@@ -258,7 +258,7 @@
       <h2>4. Sharing and Public Disclosure</h2>
       <ul>
         <li>We do not sell your personal information or share it with third parties for advertising or marketing.</li>
-        <li><strong>Public Listings &amp; Discord Webhooks</strong>: When a mod, version, or organization is approved and published, the creator's display name (or username), avatar URL, and submission details are displayed publicly on the website and sent to our official Discord server announcement channel (Discord Inc., United States) via Discord Webhooks.</li>
+        <li><strong>Public Listings &amp; Discord Webhooks</strong>: When a mod, version, or organization is approved and published, the creator's display name (or username) and avatar are displayed only on the website. Announcements sent to our official Discord server via Webhooks include only mod metadata (name, summary, version, links) and exclude author personal information.</li>
       </ul>
 
       <h2>5. Outsourcing &amp; International Data Transfers</h2>
@@ -287,7 +287,7 @@
       </div>
       <ul>
         <li><strong>How to Decline International Transfers</strong>: Because all web requests—including unauthenticated browsing—route through Cloudflare, you must stop using the Service if you wish to decline the transfer of connection metadata via Cloudflare. To stop international storage of your account data, request account deletion at <a href="mailto:admin@modlist.org">admin@modlist.org</a> (which disables sign-in features such as submitting or managing mods).</li>
-        <li>Discord OAuth2 sign-in and profile sync operate as collection from an external identity provider (Discord Inc., United States) rather than outsourced storage (see Section 1); public release announcements via Discord Webhooks are covered under Section 4.</li>
+        <li>Discord OAuth2 sign-in and profile sync operate as collection from an external identity provider (Discord Inc., United States) rather than outsourced storage (see Section 1), and public Discord Webhook announcements do not include personal information (see Section 4).</li>
       </ul>
 
       <h2>6. Cookies and Local Storage</h2>
