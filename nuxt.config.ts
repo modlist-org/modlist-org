@@ -26,7 +26,8 @@ export default defineNuxtConfig({
   // Install scripts are piped to a shell; PowerShell needs text to read one
   routeRules: {
     '/install.sh': { headers: { 'content-type': 'text/plain; charset=utf-8' } },
-    '/install.ps1': { headers: { 'content-type': 'text/plain; charset=utf-8' } }
+    '/install.ps1': { headers: { 'content-type': 'text/plain; charset=utf-8' } },
+    '/privacy.html': { redirect: { to: '/privacy', statusCode: 301 } }
   },
 
   modules: [
