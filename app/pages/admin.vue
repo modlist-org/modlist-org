@@ -375,31 +375,40 @@
           <div v-for="u in users" :key="u._id" class="user-row">
             <img :src="u.avatar || '/images/default_avatar.png'" alt="" class="user-avatar" @error="onAvatarError">
             <div class="user-names">
-              <span class="user-global">{{ u.globalName || u.username }}</span>
-              <span class="user-sub">@{{ u.username }} · <span class="user-id">{{ u.discordId }}</span></span>
+              <span class="user-global">
+                {{ u.globalName || u.username }}
+                <BotMark v-if="u.isBot" :owner="u.botOwner" />
+              </span>
+              <span class="user-sub">
+                @{{ u.username }} · <span class="user-id">{{ u.discordId }}</span>
+                <template v-if="u.isBot && u.botOwner"> · {{ t('bot.automated_by', { owner: u.botOwner.globalName || `@${u.botOwner.username}` }) }}</template>
+              </span>
             </div>
             <div class="user-badges">
               <span v-if="u.isAdmin" class="badge badge-admin">{{ t('profile.role_admin') }}</span>
               <span v-if="u.isVerifiedDeveloper" class="badge badge-verified">{{ t('profile.role_verified_dev') }}</span>
             </div>
             <div class="user-actions">
-              <button
-                type="button"
-                class="btn btn-sm"
-                :class="u.isVerifiedDeveloper ? 'btn-danger' : 'btn-secondary'"
-                @click="toggleRole(u._id, 'developer')"
-              >
-                {{ u.isVerifiedDeveloper ? t('admin.remove_dev') : t('admin.make_dev') }}
-              </button>
-              <button
-                v-if="u._id !== user.id"
-                type="button"
-                class="btn btn-sm"
-                :class="u.isAdmin ? 'btn-danger' : 'btn-secondary'"
-                @click="toggleRole(u._id, 'admin')"
-              >
-                {{ u.isAdmin ? t('admin.remove_admin') : t('admin.make_admin') }}
-              </button>
+              <NuxtLink v-if="u.isBot" to="/bots" class="btn btn-secondary btn-sm">{{ t('bots.manage_link') }}</NuxtLink>
+              <template v-else>
+                <button
+                  type="button"
+                  class="btn btn-sm"
+                  :class="u.isVerifiedDeveloper ? 'btn-danger' : 'btn-secondary'"
+                  @click="toggleRole(u._id, 'developer')"
+                >
+                  {{ u.isVerifiedDeveloper ? t('admin.remove_dev') : t('admin.make_dev') }}
+                </button>
+                <button
+                  v-if="u._id !== user.id"
+                  type="button"
+                  class="btn btn-sm"
+                  :class="u.isAdmin ? 'btn-danger' : 'btn-secondary'"
+                  @click="toggleRole(u._id, 'admin')"
+                >
+                  {{ u.isAdmin ? t('admin.remove_admin') : t('admin.make_admin') }}
+                </button>
+              </template>
             </div>
           </div>
         </div>
@@ -591,6 +600,8 @@ interface UserItem {
   avatar?: string
   isVerifiedDeveloper: boolean
   isAdmin: boolean
+  isBot?: boolean
+  botOwner?: { _id: string; username: string; globalName?: string; avatar?: string } | null
 }
 
 // Tab Data

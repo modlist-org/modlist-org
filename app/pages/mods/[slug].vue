@@ -69,11 +69,13 @@
           <span v-if="!mod.organization" class="creator-chip">
             <img :src="mod.authorId?.avatar || '/images/default_avatar.png'" alt="" @error="onAvatarError">
             <span class="creator-name">{{ mod.authorId?.globalName || mod.authorId?.username }}</span>
+            <BotMark v-if="mod.authorId?.isBot" :owner="mod.authorId?.botOwner" />
             <VerifiedMark v-if="mod.authorId?.isVerifiedDeveloper" v-tooltip="t('mod.details.verified_source')" />
           </span>
           <span v-for="c in outsideCollaborators" :key="c._id" class="creator-chip">
             <img :src="c.avatar || '/images/default_avatar.png'" alt="" @error="onAvatarError">
             <span class="creator-name">{{ c.globalName || c.username }}</span>
+            <BotMark v-if="c.isBot" :owner="c.botOwner" />
             <VerifiedMark v-if="c.isVerifiedDeveloper" v-tooltip="t('mod.details.verified_source')" />
           </span>
         </div>
@@ -224,7 +226,7 @@
                     </span>
                     <span class="version-meta-item">{{ formatDate(ver.createdAt) }}</span>
                     <span class="version-meta-item">
-                      {{ t('mod.details.submitted_by', { user: 'USER_PLACEHOLDER' }).split('USER_PLACEHOLDER')[0] }}<span class="version-submitter">{{ ver.submittedBy?.globalName || ver.submittedBy?.username || 'Unknown' }}<VerifiedMark v-if="ver.submittedBy?.isVerifiedDeveloper" v-tooltip="t('mod.details.verified_source')" /></span>{{ t('mod.details.submitted_by', { user: 'USER_PLACEHOLDER' }).split('USER_PLACEHOLDER')[1] }}
+                      {{ t('mod.details.submitted_by', { user: 'USER_PLACEHOLDER' }).split('USER_PLACEHOLDER')[0] }}<span class="version-submitter">{{ ver.submittedBy?.globalName || ver.submittedBy?.username || 'Unknown' }}<BotMark v-if="ver.submittedBy?.isBot" :owner="ver.submittedBy?.botOwner" /><VerifiedMark v-if="ver.submittedBy?.isVerifiedDeveloper" v-tooltip="t('mod.details.verified_source')" /></span>{{ t('mod.details.submitted_by', { user: 'USER_PLACEHOLDER' }).split('USER_PLACEHOLDER')[1] }}
                     </span>
                     <span v-if="ver.availablePlatforms?.length" class="version-platforms">
                       <span v-for="platform in ver.availablePlatforms" :key="platform" class="badge badge-category platform-badge">{{ getPlatformLabel(platform) }}</span>
@@ -529,9 +531,10 @@
               <div class="creator-text">
                 <span class="creator-item-name">
                   {{ mod.authorId?.globalName || mod.authorId?.username }}
+                  <BotMark v-if="mod.authorId?.isBot" :owner="mod.authorId?.botOwner" />
                   <VerifiedMark v-if="mod.authorId?.isVerifiedDeveloper" v-tooltip="t('mod.details.verified_source')" />
                 </span>
-                <span class="creator-role">{{ t('mod.details.author') }}</span>
+                <span class="creator-role">{{ mod.authorId?.isBot && mod.authorId?.botOwner ? t('bot.automated_by', { owner: mod.authorId.botOwner.globalName || `@${mod.authorId.botOwner.username}` }) : t('mod.details.author') }}</span>
               </div>
             </div>
             <div v-for="c in outsideCollaborators" :key="c._id" class="creator-item">
@@ -539,9 +542,10 @@
               <div class="creator-text">
                 <span class="creator-item-name">
                   {{ c.globalName || c.username }}
+                  <BotMark v-if="c.isBot" :owner="c.botOwner" />
                   <VerifiedMark v-if="c.isVerifiedDeveloper" v-tooltip="t('mod.details.verified_source')" />
                 </span>
-                <span class="creator-role">{{ t('mod.details.collaborator') }}</span>
+                <span class="creator-role">{{ c.isBot && c.botOwner ? t('bot.automated_by', { owner: c.botOwner.globalName || `@${c.botOwner.username}` }) : t('mod.details.collaborator') }}</span>
               </div>
             </div>
           </div>
@@ -618,6 +622,8 @@ interface CreatorUser {
   globalName?: string
   avatar?: string
   isVerifiedDeveloper: boolean
+  isBot?: boolean
+  botOwner?: { _id: string; username: string; globalName?: string; avatar?: string } | null
 }
 
 interface ModVersion {
@@ -639,6 +645,8 @@ interface ModVersion {
     username: string
     globalName?: string
     isVerifiedDeveloper?: boolean
+    isBot?: boolean
+    botOwner?: { _id: string; username: string; globalName?: string; avatar?: string } | null
   }
   createdAt: string
 }

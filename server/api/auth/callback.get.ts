@@ -56,6 +56,9 @@ export default defineEventHandler(async (event) => {
         Authorization: `Bearer ${accessToken}`
       }
     })
+    if (discordUser.bot) {
+      throw createError({ statusCode: 403, statusMessage: 'Discord bot accounts cannot sign in via OAuth.' })
+    }
 
     // 3. Upsert user in database
     const adminIds = (config.adminDiscordIds || '').split(',').map((id: string) => id.trim()).filter(Boolean)
@@ -70,6 +73,9 @@ export default defineEventHandler(async (event) => {
     }
 
     let user = await db.query.users.findFirst({ where: eq(users.discordId, discordUser.id) })
+    if (user?.isBot) {
+      throw createError({ statusCode: 403, statusMessage: 'Bot accounts cannot sign in via OAuth.' })
+    }
     if (!user) {
       ;[user] = await db.insert(users).values({
         id: newId(),

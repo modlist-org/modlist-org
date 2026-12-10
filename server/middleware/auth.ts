@@ -1,10 +1,18 @@
 import { getCookie, getHeader } from 'h3'
-import { eq } from 'drizzle-orm'
+import { and, eq } from 'drizzle-orm'
 import { verifyJwt } from '../utils/jwt'
 import { useDb } from '../utils/db'
 import { users } from '../db/schema'
 import { discordAvatarUrl } from '../utils/discord'
 import type { DiscordUserResponse } from '../utils/discord'
+import { hashBotToken, isBotToken } from '../utils/bot'
+
+export interface AuthBotOwner {
+  id: string
+  username: string
+  globalName?: string
+  avatar?: string
+}
 
 declare module 'h3' {
   interface H3EventContext {
@@ -16,6 +24,9 @@ declare module 'h3' {
       avatar?: string
       isVerifiedDeveloper: boolean
       isAdmin: boolean
+      isBot: boolean
+      botOwnerId?: string | null
+      botOwner?: AuthBotOwner | null
       accessToken?: string
     } | null
   }
@@ -27,14 +38,53 @@ export default defineEventHandler(async (event) => {
   if (!event.path.startsWith('/api/')) return
 
   let token = getCookie(event, 'token')
+  let fromBearer = false
   if (!token) {
     const authHeader = getHeader(event, 'authorization')
     if (authHeader && authHeader.startsWith('Bearer ')) {
       token = authHeader.substring(7)
+      fromBearer = true
     }
   }
 
   if (!token) {
+    return
+  }
+
+  // Bot API tokens (`mlbot_*`): revocable, hashed in DB, active only while the parent owner is an admin
+  if (fromBearer && isBotToken(token)) {
+    try {
+      const db = useDb(event)
+      const tokenHash = await hashBotToken(token)
+      const botObj = await db.query.users.findFirst({
+        where: and(eq(users.botTokenHash, tokenHash), eq(users.isBot, true))
+      })
+      if (!botObj || !botObj.botOwnerId) return
+
+      const ownerObj = await db.query.users.findFirst({ where: eq(users.id, botObj.botOwnerId) })
+      // Owner -> bot inheritance gate: if the parent loses admin status, the child bot stops authenticating
+      if (!ownerObj || !ownerObj.isAdmin || ownerObj.isBot) return
+
+      event.context.user = {
+        id: botObj.id,
+        discordId: botObj.discordId,
+        username: botObj.username,
+        globalName: botObj.globalName ?? undefined,
+        avatar: botObj.avatar ?? undefined,
+        isVerifiedDeveloper: ownerObj.isVerifiedDeveloper || ownerObj.isAdmin,
+        isAdmin: false,
+        isBot: true,
+        botOwnerId: ownerObj.id,
+        botOwner: {
+          id: ownerObj.id,
+          username: ownerObj.username,
+          globalName: ownerObj.globalName ?? undefined,
+          avatar: ownerObj.avatar ?? undefined
+        }
+      }
+    } catch (e) {
+      console.error('Bot auth middleware error:', e)
+    }
     return
   }
 
@@ -47,7 +97,7 @@ export default defineEventHandler(async (event) => {
   try {
     const db = useDb(event)
     const userObj = await db.query.users.findFirst({ where: eq(users.id, decoded.id) })
-    if (!userObj) return
+    if (!userObj || userObj.isBot) return
 
     // Legacy sessions carried the Discord token inside the JWT
     const accessToken = userObj.discordAccessToken || decoded.accessToken
@@ -59,6 +109,9 @@ export default defineEventHandler(async (event) => {
       avatar: userObj.avatar ?? undefined,
       isVerifiedDeveloper: userObj.isVerifiedDeveloper,
       isAdmin: userObj.isAdmin,
+      isBot: false,
+      botOwnerId: null,
+      botOwner: null,
       accessToken
     }
 

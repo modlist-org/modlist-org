@@ -1,6 +1,7 @@
-import { eq } from 'drizzle-orm'
+import { eq, inArray } from 'drizzle-orm'
 import { organizationMembers, organizations } from '../../db/schema'
 import { useDb } from '../../utils/db'
+import { actingUserIds } from '../../utils/bot'
 
 export default defineEventHandler(async (event) => {
   const currentUser = event.context.user
@@ -9,11 +10,19 @@ export default defineEventHandler(async (event) => {
   }
 
   const rows = await useDb(event)
-    .select({ org: organizations, role: organizationMembers.role, status: organizationMembers.status })
+    .select({ org: organizations, role: organizationMembers.role, status: organizationMembers.status, userId: organizationMembers.userId })
     .from(organizationMembers)
     .innerJoin(organizations, eq(organizations.id, organizationMembers.organizationId))
-    .where(eq(organizationMembers.userId, currentUser.id))
+    .where(inArray(organizationMembers.userId, actingUserIds(currentUser)))
     .orderBy(organizations.name)
+
+  // Deduplicate if both a bot and its owner belong to the same org
+  const seenAccepted = new Set<string>()
+  const accepted = rows.filter((r) => {
+    if (r.status !== 'accepted' || seenAccepted.has(r.org.id)) return false
+    seenAccepted.add(r.org.id)
+    return true
+  })
 
   const toDto = (r: typeof rows[number]) => ({
     _id: r.org.id,
@@ -24,7 +33,7 @@ export default defineEventHandler(async (event) => {
     role: r.role
   })
   return {
-    organizations: rows.filter((r) => r.status === 'accepted').map(toDto),
-    invitations: rows.filter((r) => r.status === 'pending').map(toDto)
+    organizations: accepted.map(toDto),
+    invitations: rows.filter((r) => r.status === 'pending' && r.userId === currentUser.id).map(toDto)
   }
 })

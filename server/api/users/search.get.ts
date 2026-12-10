@@ -21,7 +21,7 @@ export default defineEventHandler(async (event) => {
   try {
     const pattern = likePattern(q.trim())
     const rows = await useDb(event)
-      .select({ _id: users.id, username: users.username, globalName: users.globalName, avatar: users.avatar })
+      .select({ _id: users.id, username: users.username, globalName: users.globalName, avatar: users.avatar, isBot: users.isBot })
       .from(users)
       .where(or(
         sql`${users.username} like ${pattern} escape '\\'`,

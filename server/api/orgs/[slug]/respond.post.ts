@@ -8,6 +8,9 @@ export default defineEventHandler(async (event) => {
   if (!user) {
     throw createError({ statusCode: 401, statusMessage: 'You must be logged in.' })
   }
+  if (user.isBot) {
+    throw createError({ statusCode: 403, statusMessage: 'Bot accounts cannot manage organization invitations.' })
+  }
   const { action } = await readBody(event) ?? {}
   if (!['accept', 'reject', 'leave'].includes(action)) {
     throw createError({ statusCode: 400, statusMessage: 'Invalid action. Must be "accept", "reject" or "leave".' })

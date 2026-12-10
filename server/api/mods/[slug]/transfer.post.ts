@@ -2,6 +2,7 @@ import { and, eq, inArray } from 'drizzle-orm'
 import { mods, modCollaborators, organizationMembers } from '../../../db/schema'
 import { useDb } from '../../../utils/db'
 import { applyUserTransfer, findModBySlug, isModOwner, isOrgMember, validateUserIds } from '../../../utils/mod-repo'
+import { actingUserIds } from '../../../utils/bot'
 
 // GitHub-style transfer. Body: { toUserId } offers the mod to a user (they accept; admins transfer at once),
 // { organizationId } moves it into an organization you belong to (null moves it out), { cancel: true } withdraws an offer.
@@ -32,7 +33,7 @@ export default defineEventHandler(async (event) => {
 
   if (body.organizationId !== undefined) {
     const organizationId = body.organizationId || null
-    if (organizationId && (typeof organizationId !== 'string' || (!await isOrgMember(db, organizationId, currentUser.id) && !currentUser.isAdmin))) {
+    if (organizationId && (typeof organizationId !== 'string' || (!await isOrgMember(db, organizationId, actingUserIds(currentUser)) && !currentUser.isAdmin))) {
       throw createError({ statusCode: 403, statusMessage: 'You can only transfer mods to organizations you are a member of.' })
     }
     if (organizationId && !await db.query.organizations.findFirst({ where: (o, { eq }) => eq(o.id, organizationId) })) {

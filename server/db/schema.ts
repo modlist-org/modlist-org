@@ -88,11 +88,18 @@ export const users = sqliteTable('users', {
   avatar: text('avatar'),
   isVerifiedDeveloper: integer('is_verified_developer', { mode: 'boolean' }).notNull().default(false),
   isAdmin: integer('is_admin', { mode: 'boolean' }).notNull().default(false),
+  isBot: integer('is_bot', { mode: 'boolean' }).notNull().default(false),
+  // Parent admin user id for bot accounts (owner -> bot inheritance); null for human users
+  botOwnerId: text('bot_owner_id'),
+  // SHA-256 hex digest of the active `mlbot_*` API token; null for humans or revoked bots
+  botTokenHash: text('bot_token_hash'),
   lastSyncedAt: integer('last_synced_at', { mode: 'timestamp_ms' }),
   discordAccessToken: text('discord_access_token'),
   createdAt: integer('created_at', { mode: 'timestamp_ms' }).notNull()
 }, (t) => [
-  index('users_username_idx').on(t.username)
+  index('users_username_idx').on(t.username),
+  index('users_bot_owner_idx').on(t.botOwnerId),
+  index('users_bot_token_hash_idx').on(t.botTokenHash)
 ])
 
 export const mods = sqliteTable('mods', {

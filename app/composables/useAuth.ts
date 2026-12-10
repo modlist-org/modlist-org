@@ -1,5 +1,12 @@
 import { useState, navigateTo } from '#imports'
 
+export interface AuthBotOwner {
+  id: string
+  username: string
+  globalName?: string
+  avatar?: string
+}
+
 export interface AuthUser {
   id: string
   discordId: string
@@ -8,6 +15,9 @@ export interface AuthUser {
   avatar?: string
   isVerifiedDeveloper: boolean
   isAdmin: boolean
+  isBot?: boolean
+  botOwnerId?: string | null
+  botOwner?: AuthBotOwner | null
 }
 
 export const useAuth = () => {

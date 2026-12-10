@@ -9,6 +9,9 @@ export default defineEventHandler(async (event) => {
   if (!currentUser) {
     throw createError({ statusCode: 401, statusMessage: 'You must be logged in to authorize the CLI.' })
   }
+  if (currentUser.isBot) {
+    throw createError({ statusCode: 403, statusMessage: 'Bot accounts cannot authorize CLI device logins.' })
+  }
 
   const body = await readBody(event)
   const userCode = normalizeUserCode(body?.userCode)

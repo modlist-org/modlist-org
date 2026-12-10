@@ -3,6 +3,7 @@ import type { SQL } from 'drizzle-orm'
 import { mods, modCollaborators, organizationMembers, CATEGORIES, GAMES } from '../../db/schema'
 import { useDb, likePattern } from '../../utils/db'
 import { hydrateMods, isModManager, latestVersions, stripDownloadUrls } from '../../utils/mod-repo'
+import { actingUserIds } from '../../utils/bot'
 
 export default defineEventHandler(async (event) => {
   const query = getQuery(event)
@@ -50,17 +51,18 @@ export default defineEventHandler(async (event) => {
         statusMessage: 'You must be logged in to view pending mods.'
       })
     }
+    const actorIds = actingUserIds(currentUser)
     conditions.push(eq(mods.isApproved, false))
     conditions.push(or(
-      eq(mods.authorId, currentUser.id),
+      inArray(mods.authorId, actorIds),
       exists(db.select({ one: sql`1` }).from(modCollaborators).where(and(
         eq(modCollaborators.modId, mods.id),
-        eq(modCollaborators.userId, currentUser.id),
+        inArray(modCollaborators.userId, actorIds),
         eq(modCollaborators.status, 'accepted')
       ))),
       exists(db.select({ one: sql`1` }).from(organizationMembers).where(and(
         eq(organizationMembers.organizationId, mods.organizationId),
-        eq(organizationMembers.userId, currentUser.id),
+        inArray(organizationMembers.userId, actorIds),
         eq(organizationMembers.status, 'accepted')
       )))
     )!)

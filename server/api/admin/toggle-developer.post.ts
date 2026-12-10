@@ -25,6 +25,9 @@ export default defineEventHandler(async (event) => {
     if (!user) {
       throw createError({ statusCode: 404, statusMessage: 'User not found.' })
     }
+    if (user.isBot) {
+      throw createError({ statusCode: 400, statusMessage: 'Bot accounts inherit permissions from their owner.' })
+    }
 
     let { isVerifiedDeveloper, isAdmin } = user
     if (role === 'developer') {

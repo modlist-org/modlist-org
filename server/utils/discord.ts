@@ -4,6 +4,7 @@ export interface DiscordUserResponse {
   global_name?: string | null
   avatar?: string | null
   discriminator?: string
+  bot?: boolean
 }
 
 export function discordAvatarUrl(discordUser: DiscordUserResponse) {

@@ -30,7 +30,12 @@ export async function loadOrg(event: H3Event) {
   }
   const members = await db.select().from(organizationMembers).where(eq(organizationMembers.organizationId, org.id))
   const user = event.context.user
-  const membership = user ? members.find((m) => m.userId === user.id) : undefined
+  const directMembership = user ? members.find((m) => m.userId === user.id) : undefined
+  // Bots inherit accepted organization membership from their parent owner
+  const inheritedMembership = !directMembership && user?.botOwnerId
+    ? members.find((m) => m.userId === user.botOwnerId && m.status === 'accepted')
+    : undefined
+  const membership = directMembership ?? inheritedMembership
   return { db, org, members, membership, user }
 }
 

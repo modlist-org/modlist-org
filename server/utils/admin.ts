@@ -2,7 +2,7 @@ import type { H3Event } from 'h3'
 
 export function requireAdmin(event: H3Event) {
   const currentUser = event.context.user
-  if (!currentUser || !currentUser.isAdmin) {
+  if (!currentUser || !currentUser.isAdmin || currentUser.isBot) {
     throw createError({
       statusCode: 403,
       statusMessage: 'Access denied. Administrator privileges required.'

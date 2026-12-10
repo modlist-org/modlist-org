@@ -12,6 +12,7 @@
         <button type="button" @click="pick(u)">
           <img :src="u.avatar || '/images/default_avatar.png'" alt="">
           <span>{{ u.globalName || u.username }}</span>
+          <BotMark v-if="u.isBot" />
           <span class="user-picker-handle">@{{ u.username }}</span>
         </button>
       </li>
@@ -28,6 +29,7 @@ export interface PickedUser {
   username: string
   globalName?: string
   avatar?: string
+  isBot?: boolean
 }
 
 const props = defineProps<{ exclude?: string[]; placeholder?: string }>()

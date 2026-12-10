@@ -1,6 +1,6 @@
 import { desc, eq, inArray } from 'drizzle-orm'
 import { mods, users } from '../../../db/schema'
-import { hydrateMods, latestVersions, stripDownloadUrls, toPublicUser } from '../../../utils/mod-repo'
+import { hydrateMods, latestVersions, loadUserMap, stripDownloadUrls } from '../../../utils/mod-repo'
 import { loadOrg } from '../../../utils/org'
 
 export default defineEventHandler(async (event) => {
@@ -15,7 +15,7 @@ export default defineEventHandler(async (event) => {
       : Promise.resolve([]),
     db.select().from(mods).where(eq(mods.organizationId, org.id)).orderBy(desc(mods.downloads))
   ])
-  const userMap = new Map(userRows.map((u) => [u.id, toPublicUser(u)]))
+  const userMap = await loadUserMap(db, userRows)
 
   // Members see the organization's unapproved mods too, like collaborators do
   const hydrated = await hydrateMods(db, modRows.filter((m) => m.isApproved || canSeePending))

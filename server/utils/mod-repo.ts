@@ -5,6 +5,14 @@ import type { Db } from './db'
 import { inChunks } from './db'
 import { MOD_LOADERS, MOD_PLATFORMS, versionFiles } from './mod-platform'
 import type { LoaderDownloads, PlatformDownloads, VersionFile } from './mod-platform'
+import { actingUserIds } from './bot'
+
+export interface BotOwnerRef {
+  _id: string
+  username: string
+  globalName?: string
+  avatar?: string
+}
 
 export interface PublicUser {
   _id: string
@@ -12,6 +20,8 @@ export interface PublicUser {
   globalName?: string
   avatar?: string
   isVerifiedDeveloper: boolean
+  isBot?: boolean
+  botOwner?: BotOwnerRef | null
 }
 
 export interface VersionDto {
@@ -81,14 +91,46 @@ export interface ModDto {
   updatedAt: string
 }
 
-export function toPublicUser(user: UserRow): PublicUser {
+export function toPublicUser(user: UserRow, ownerMap?: Map<string, UserRow>): PublicUser {
+  if (!user.isBot) {
+    return {
+      _id: user.id,
+      username: user.username,
+      globalName: user.globalName ?? undefined,
+      avatar: user.avatar ?? undefined,
+      isVerifiedDeveloper: user.isVerifiedDeveloper
+    }
+  }
+  const owner = user.botOwnerId ? ownerMap?.get(user.botOwnerId) : undefined
   return {
     _id: user.id,
     username: user.username,
     globalName: user.globalName ?? undefined,
     avatar: user.avatar ?? undefined,
-    isVerifiedDeveloper: user.isVerifiedDeveloper
+    // Bots inherit verified status live from their parent admin
+    isVerifiedDeveloper: owner ? (owner.isVerifiedDeveloper || owner.isAdmin) : user.isVerifiedDeveloper,
+    isBot: true,
+    botOwner: owner
+      ? { _id: owner.id, username: owner.username, globalName: owner.globalName ?? undefined, avatar: owner.avatar ?? undefined }
+      : null
   }
+}
+
+// Populate public users and, only when bots are present, their parent owners in one extra query
+export async function loadUserMap(db: Db, userRows: UserRow[]): Promise<Map<string, PublicUser>> {
+  const byId = new Map(userRows.map((u) => [u.id, u]))
+  const missingOwnerIds = [...new Set(
+    userRows
+      .filter((u) => u.isBot && u.botOwnerId && !byId.has(u.botOwnerId))
+      .map((u) => u.botOwnerId!)
+  )]
+  if (missingOwnerIds.length > 0) {
+    const owners = await inChunks(missingOwnerIds, (chunk) =>
+      db.select().from(users).where(inArray(users.id, chunk))
+    )
+    for (const o of owners) byId.set(o.id, o)
+  }
+  return new Map(userRows.map((u) => [u.id, toPublicUser(u, byId)]))
 }
 
 export function byNewest<T extends { createdAt: string | Date }>(a: T, b: T) {
@@ -128,7 +170,7 @@ export async function hydrateMods(db: Db, rows: ModRow[]): Promise<ModDto[]> {
       .where(and(inArray(organizationMembers.organizationId, idList(orgIds)), eq(organizationMembers.status, 'accepted')))
   ])
 
-  const userMap = new Map(userRows.map((u) => [u.id, toPublicUser(u)]))
+  const userMap = await loadUserMap(db, userRows)
   const slugMap = new Map(pendingDepRows.map((m) => [m.id, m.slug]))
 
   return rows.map((mod) => {
@@ -238,13 +280,15 @@ export function stripDownloadUrls(version: VersionDto) {
   }
 }
 
-// Owners, admins, accepted collaborators and accepted members of the owning organization
-export function isModManager(mod: ModDto, user: { id: string; isAdmin: boolean } | null | undefined) {
-  return !!user && (
-    user.isAdmin ||
-    (!mod.organization && mod.authorId?._id === user.id) ||
-    mod.collaboratorIds.some((c) => c._id === user.id) ||
-    !!mod.organization?.memberIds.includes(user.id)
+// Owners, admins, accepted collaborators and accepted members of the owning organization (bots inherit from their owner)
+export function isModManager(mod: ModDto, user: { id: string; isAdmin: boolean; botOwnerId?: string | null } | null | undefined) {
+  if (!user) return false
+  if (user.isAdmin) return true
+  const ids = actingUserIds(user)
+  return (
+    (!mod.organization && !!mod.authorId && ids.includes(mod.authorId._id)) ||
+    mod.collaboratorIds.some((c) => ids.includes(c._id)) ||
+    !!mod.organization?.memberIds.some((id) => ids.includes(id))
   )
 }
 
@@ -283,17 +327,21 @@ export async function getDependencyIds(db: Db, modId: string) {
 }
 
 // Owner of the mod: its organization's owners when an organization owns it (like GitHub), else the author
-export async function isModOwner(db: Db, mod: ModRow, user: { id: string; isAdmin: boolean }) {
+export async function isModOwner(db: Db, mod: ModRow, user: { id: string; isAdmin: boolean; botOwnerId?: string | null }) {
   if (user.isAdmin) return true
-  return mod.organizationId ? isOrgMember(db, mod.organizationId, user.id, 'owner') : mod.authorId === user.id
+  const ids = actingUserIds(user)
+  return mod.organizationId
+    ? isOrgMember(db, mod.organizationId, ids, 'owner')
+    : (!!mod.authorId && ids.includes(mod.authorId))
 }
 
-export async function canManageMod(db: Db, mod: ModRow, user: { id: string; isAdmin: boolean }) {
+export async function canManageMod(db: Db, mod: ModRow, user: { id: string; isAdmin: boolean; botOwnerId?: string | null }) {
   // An organization-owned mod has no author; access comes from membership
-  if (user.isAdmin || (!mod.organizationId && mod.authorId === user.id)) return true
+  const ids = actingUserIds(user)
+  if (user.isAdmin || (!mod.organizationId && !!mod.authorId && ids.includes(mod.authorId))) return true
   const accepted = await getCollaboratorIds(db, mod.id, 'accepted')
-  if (accepted.includes(user.id)) return true
-  return !!mod.organizationId && await isOrgMember(db, mod.organizationId, user.id)
+  if (accepted.some((id) => ids.includes(id))) return true
+  return !!mod.organizationId && await isOrgMember(db, mod.organizationId, ids)
 }
 
 // Accepted members of an organization; they reach its mods through the organization, never as collaborators
@@ -303,15 +351,15 @@ export async function orgMemberIds(db: Db, organizationId: string) {
   return rows.map((r) => r.id)
 }
 
-export async function isOrgMember(db: Db, organizationId: string, userId: string, role?: 'owner') {
-  const row = await db.query.organizationMembers.findFirst({
-    where: and(
-      eq(organizationMembers.organizationId, organizationId),
-      eq(organizationMembers.userId, userId),
-      eq(organizationMembers.status, 'accepted')
-    )
-  })
-  return !!row && (!role || row.role === role)
+export async function isOrgMember(db: Db, organizationId: string, userIdOrIds: string | string[], role?: 'owner') {
+  const ids = Array.isArray(userIdOrIds) ? userIdOrIds : [userIdOrIds]
+  if (ids.length === 0) return false
+  const rows = await db.select().from(organizationMembers).where(and(
+    eq(organizationMembers.organizationId, organizationId),
+    inArray(organizationMembers.userId, ids),
+    eq(organizationMembers.status, 'accepted')
+  ))
+  return rows.some((row) => !role || row.role === role)
 }
 
 export async function findBranch(db: Db, modId: string, branchId: string) {

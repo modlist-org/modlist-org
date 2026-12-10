@@ -63,6 +63,7 @@
                 </NuxtLink>
                 <NuxtLink to="/profile" class="user-menu-item">{{ t('nav.profile') }}</NuxtLink>
                 <NuxtLink v-if="user.isAdmin" to="/admin" class="user-menu-item">{{ t('nav.admin') }}</NuxtLink>
+                <NuxtLink v-if="user.isAdmin" to="/bots" class="user-menu-item">{{ t('nav.bots') }}</NuxtLink>
                 <button type="button" class="user-menu-item danger" @click="logout">{{ t('nav.logout') }}</button>
               </div>
             </transition>

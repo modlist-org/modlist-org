@@ -1,4 +1,4 @@
-import { asc, count, or, sql } from 'drizzle-orm'
+import { asc, count, inArray, or, sql } from 'drizzle-orm'
 import { users } from '../../db/schema'
 import { useDb, likePattern } from '../../utils/db'
 import { requireAdmin, rethrowOr500 } from '../../utils/admin'
@@ -33,8 +33,24 @@ export default defineEventHandler(async (event) => {
       .limit(limit)
       .offset((page - 1) * limit)
 
+    const ownerIds = [...new Set(rows.filter((u) => u.isBot && u.botOwnerId).map((u) => u.botOwnerId!))]
+    const ownerRows = ownerIds.length > 0
+      ? await db.select().from(users).where(inArray(users.id, ownerIds))
+      : []
+    const ownerMap = new Map(ownerRows.map((o) => [o.id, o]))
+
     return {
-      users: rows.map(({ discordAccessToken: _, id, ...user }) => ({ _id: id, ...user })),
+      users: rows.map(({ discordAccessToken: _, botTokenHash: __, id, ...user }) => {
+        const owner = user.isBot && user.botOwnerId ? ownerMap.get(user.botOwnerId) : undefined
+        return {
+          _id: id,
+          ...user,
+          isVerifiedDeveloper: user.isBot && owner ? (owner.isVerifiedDeveloper || owner.isAdmin) : user.isVerifiedDeveloper,
+          botOwner: owner
+            ? { _id: owner.id, username: owner.username, globalName: owner.globalName ?? undefined, avatar: owner.avatar ?? undefined }
+            : null
+        }
+      }),
       pagination: { total, page, limit, totalPages: Math.ceil(total / limit) }
     }
   } catch (error) {

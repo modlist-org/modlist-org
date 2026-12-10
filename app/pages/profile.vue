@@ -25,6 +25,29 @@
           </div>
         </div>
       </section>
+
+      <section v-if="user.isAdmin" class="profile-bots">
+        <div class="profile-bots-head">
+          <h2>{{ t('bots.my_bots') }} <span v-if="myBots.length">{{ myBots.length }}</span></h2>
+          <NuxtLink to="/bots" class="btn btn-secondary btn-sm">{{ t('bots.manage_link') }}</NuxtLink>
+        </div>
+        <div v-if="myBots.length > 0" class="profile-bots-list">
+          <div v-for="bot in myBots" :key="bot._id" class="profile-bot-row">
+            <img :src="bot.avatar || '/images/default_avatar.png'" alt="" class="profile-bot-avatar" @error="onAvatarError">
+            <div class="profile-bot-info">
+              <span class="profile-bot-name">
+                {{ bot.globalName || bot.username }}
+                <BotMark :owner="bot.owner" />
+              </span>
+              <span class="profile-bot-sub">@{{ bot.username }}</span>
+            </div>
+            <span class="profile-bot-status" :class="bot.hasToken ? 'active' : 'revoked'">
+              {{ bot.hasToken ? t('bots.token_active') : t('bots.token_revoked') }}
+            </span>
+          </div>
+        </div>
+        <p v-else class="profile-bots-empty">{{ t('bots.empty_mine') }}</p>
+      </section>
     </template>
 
     <div v-else class="card signed-out">
@@ -40,11 +63,36 @@
 </template>
 
 <script setup lang="ts">
+import { ref, watch } from 'vue'
 import { useAuth } from '../composables/useAuth'
 import { useI18n } from '#imports'
 
+interface ProfileBot {
+  _id: string
+  username: string
+  globalName?: string
+  avatar?: string
+  hasToken: boolean
+  isMine: boolean
+  owner?: { username: string; globalName?: string } | null
+}
+
 const { t } = useI18n()
 const { user, loading } = useAuth()
+const myBots = ref<ProfileBot[]>([])
+
+watch(user, async (val) => {
+  if (!val?.isAdmin || val.isBot) {
+    myBots.value = []
+    return
+  }
+  try {
+    const res = await $fetch<{ bots: ProfileBot[] }>('/api/bots')
+    myBots.value = (res.bots || []).filter((b) => b.isMine)
+  } catch {
+    myBots.value = []
+  }
+}, { immediate: true })
 
 const onAvatarError = (e: Event) => {
   (e.target as HTMLImageElement).src = '/images/default_avatar.png'
@@ -108,6 +156,80 @@ h1, h2, h3, .page-title, .section-title, .empty-title {
   display: flex;
   gap: 8px;
   flex-wrap: wrap;
+}
+
+.profile-bots {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.profile-bots-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.profile-bots-head h2 {
+  margin: 0;
+  font-size: 18px;
+  font-weight: 800;
+}
+
+.profile-bots-list {
+  display: flex;
+  flex-direction: column;
+}
+
+.profile-bot-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 0;
+  border-bottom: 1px solid var(--border);
+}
+
+.profile-bot-avatar {
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  object-fit: cover;
+  flex-shrink: 0;
+}
+
+.profile-bot-info {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.profile-bot-name {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-weight: 700;
+}
+
+.profile-bot-sub,
+.profile-bots-empty {
+  margin: 0;
+  font-size: 13px;
+  color: var(--text-secondary);
+}
+
+.profile-bot-status {
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.profile-bot-status.active {
+  color: var(--success);
+}
+
+.profile-bot-status.revoked {
+  color: var(--danger);
 }
 
 .skeleton-line {

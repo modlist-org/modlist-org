@@ -2,6 +2,7 @@ import { mods, modBranches, modVersions, modCollaborators, modDependencies, CATE
 import { useDb, newId } from '../../utils/db'
 import { isHttpUrl, parseVersionInput } from '../../utils/mod-platform'
 import { collaboratorRows, dependencyRows, findModBySlug, hydrateMods, isOrgMember, orgMemberIds, validateDependencyIds, validateUserIds } from '../../utils/mod-repo'
+import { actingUserIds } from '../../utils/bot'
 import { storeLogo } from '../../utils/logo'
 import { runInBackground, sendAdminPendingWebhook, sendDiscordWebhook } from '../../utils/webhook'
 
@@ -88,7 +89,7 @@ export default defineEventHandler(async (event) => {
     })
   }
 
-  if (organizationId && (typeof organizationId !== 'string' || !await isOrgMember(db, organizationId, currentUser.id))) {
+  if (organizationId && (typeof organizationId !== 'string' || !await isOrgMember(db, organizationId, actingUserIds(currentUser)))) {
     throw createError({
       statusCode: 403,
       statusMessage: 'You can only assign mods to organizations you are a member of.'
