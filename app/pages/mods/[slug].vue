@@ -206,10 +206,25 @@
               <button v-if="!selectedBranch.isDefault" type="button" class="btn btn-ghost btn-sm" @click="updateBranch({ isDefault: true })">{{ t('branch.make_default') }}</button>
               <button v-if="!selectedBranch.isDefault && !selectedBranch.isBeta" type="button" class="btn btn-ghost btn-sm" @click="updateBranch({ isBeta: true })">{{ t('branch.make_beta') }}</button>
               <button v-if="selectedBranch.isBeta" type="button" class="btn btn-ghost btn-sm" @click="updateBranch({ isBeta: false })">{{ t('branch.unset_beta') }}</button>
+              <div v-if="mod.branches.length > 1" class="branch-sync-control">
+                <span class="branch-sync-label">{{ t('branch.sync_with') }}</span>
+                <UIDropdown
+                  :model-value="selectedBranch.syncedBranchId || ''"
+                  default-value=""
+                  :values="syncTargetIds"
+                  :display="syncTargetLabel"
+                  :aria-label="t('branch.sync_with')"
+                  disable-reset
+                  @update:model-value="(id) => updateBranch({ syncedBranchId: id || null })"
+                />
+              </div>
               <button type="button" class="btn btn-ghost btn-sm" @click="renameBranch">{{ t('branch.rename') }}</button>
               <button v-if="!selectedBranch.isDefault" type="button" class="btn btn-danger-outline btn-sm" @click="deleteBranch">{{ t('branch.delete') }}</button>
             </div>
 
+            <p v-if="selectedBranchSyncedFrom" class="branch-description">
+              {{ t('branch.sync_note', { name: selectedBranchSyncedFrom.name }) }}
+            </p>
             <p v-if="selectedBranch?.description" class="branch-description">{{ selectedBranch.description }}</p>
           </div>
 
@@ -226,6 +241,7 @@
                 <div class="version-main">
                   <div class="version-title">
                     <span class="version-number num">v{{ ver.version }}</span>
+                    <span v-if="ver.branchId !== selectedBranchId" class="status-pill branch-synced-pill">{{ t('branch.synced_from', { name: branchName(ver.branchId) }) }}</span>
                     <span v-if="ver.isBeta" class="status-pill badge-beta">{{ t('mod.details.beta') }}</span>
                     <span v-if="!ver.isApproved" class="status-pill badge-pending">{{ t('mod.details.pending_approval') }}</span>
                   </div>
@@ -252,7 +268,7 @@
 
                 <div class="version-actions">
                   <button
-                    v-if="isEditable"
+                    v-if="isEditable && ver.branchId === selectedBranchId"
                     type="button"
                     class="btn btn-ghost btn-sm"
                     @click="startEditVersion(ver)"
@@ -261,7 +277,7 @@
                     {{ t('mod.details.edit_version') }}
                   </button>
                   <button
-                    v-if="!ver.isApproved && isEditable"
+                    v-if="!ver.isApproved && isEditable && ver.branchId === selectedBranchId"
                     type="button"
                     class="btn btn-danger-outline btn-sm"
                     @click="deleteVersion(ver._id)"
@@ -732,6 +748,7 @@ interface ModBranch {
   description: string
   isDefault: boolean
   isBeta: boolean
+  syncedBranchId?: string | null
 }
 
 const route = useRoute()
@@ -799,16 +816,51 @@ const outsideCollaborators = computed(() => mod.value?.organization
 // Branches: the version list shows one branch at a time, default branch first
 const selectedBranchId = ref('')
 const selectedBranch = computed(() => mod.value?.branches?.find((b) => b._id === selectedBranchId.value) ?? null)
-const branchVersions = computed(() => mod.value?.versions?.filter((v) => v.branchId === selectedBranchId.value) ?? [])
+const selectedBranchSyncedFrom = computed(() => {
+  const targetId = selectedBranch.value?.syncedBranchId
+  return targetId ? mod.value?.branches?.find((b) => b._id === targetId) ?? null : null
+})
+const branchSyncSet = (startId: string) => {
+  const seen = new Set<string>()
+  const byId = new Map((mod.value?.branches ?? []).map((b) => [b._id, b.syncedBranchId ?? null]))
+  let cur: string | null | undefined = startId
+  while (cur && !seen.has(cur)) {
+    seen.add(cur)
+    cur = byId.get(cur)
+  }
+  return seen
+}
+const branchVersions = computed(() => {
+  const versions = mod.value?.versions ?? []
+  const id = selectedBranchId.value
+  if (!id) return []
+  const chain = branchSyncSet(id)
+  if (chain.size <= 1) return versions.filter((v) => v.branchId === id)
+  const norm = (s: string) => s.trim().replace(/^v/i, '').toLowerCase()
+  const ownVersions = new Set(versions.filter((v) => v.branchId === id).map((v) => norm(v.version)))
+  return versions.filter((v) => v.branchId === id || (v.isApproved && chain.has(v.branchId) && !ownVersions.has(norm(v.version))))
+})
 watch(mod, (m) => {
   if (m && !m.branches?.some((b) => b._id === selectedBranchId.value)) selectedBranchId.value = m.defaultBranchId
 }, { immediate: true })
+
+const branchName = (id: string) => mod.value?.branches.find((x) => x._id === id)?.name ?? id
 
 const branchLabel = (id: string) => {
   const b = mod.value?.branches.find((x) => x._id === id)
   if (!b) return id
   return b.isDefault ? `${b.name} (${t('branch.default')})` : b.isBeta ? `${b.name} (${t('branch.default_beta')})` : b.name
 }
+
+const syncTargetIds = computed(() => {
+  const cur = selectedBranch.value
+  if (!cur || !mod.value?.branches) return ['']
+  return ['', ...mod.value.branches
+    .filter((b) => b._id !== cur._id && !branchSyncSet(b._id).has(cur._id))
+    .map((b) => b._id)]
+})
+
+const syncTargetLabel = (id: string) => id ? branchLabel(id) : t('branch.sync_none')
 
 const selectBranch = (id: string) => {
   selectedBranchId.value = id
@@ -840,7 +892,7 @@ const renameBranch = async () => {
   if (name && name !== selectedBranch.value.name) await branchRequest(`/${selectedBranch.value._id}`, 'PUT', { name })
 }
 
-const updateBranch = async (change: { isDefault?: boolean; isBeta?: boolean }) => {
+const updateBranch = async (change: { isDefault?: boolean; isBeta?: boolean; syncedBranchId?: string | null }) => {
   if (selectedBranch.value) await branchRequest(`/${selectedBranch.value._id}`, 'PUT', change)
 }
 
@@ -1733,7 +1785,35 @@ a.creator-link:hover .creator-name {
 .branch-actions {
   display: flex;
   flex-wrap: wrap;
+  align-items: center;
   gap: var(--space-xs);
+}
+
+.branch-sync-control {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+}
+
+.branch-sync-label {
+  font-size: var(--text-sm);
+  color: var(--text-secondary);
+  white-space: nowrap;
+}
+
+.branch-sync-control :deep(.ui-dropdown) {
+  min-width: 9.5rem;
+}
+
+.branch-sync-control :deep(.ui-dropdown-trigger) {
+  padding: 0.32rem 0.65rem;
+  font-size: var(--text-sm);
+  min-height: 2rem;
+}
+
+.branch-synced-pill {
+  background: var(--surface-2);
+  color: var(--text-secondary);
 }
 
 .branch-description {

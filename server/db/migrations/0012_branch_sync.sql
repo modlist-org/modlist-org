@@ -1,0 +1,1 @@
+ALTER TABLE `mod_branches` ADD `synced_branch_id` text;

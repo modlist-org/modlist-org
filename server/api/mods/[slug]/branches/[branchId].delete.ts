@@ -23,6 +23,7 @@ export default defineEventHandler(async (event) => {
   }
 
   await db.batch([
+    db.update(modBranches).set({ syncedBranchId: null }).where(and(eq(modBranches.modId, mod.id), eq(modBranches.syncedBranchId, branch.id))),
     db.delete(modVersions).where(eq(modVersions.branchId, branch.id)),
     db.delete(modBranches).where(eq(modBranches.id, branch.id)),
     db.update(mods).set({

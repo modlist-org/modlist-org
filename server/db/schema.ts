@@ -181,6 +181,8 @@ export const modBranches = sqliteTable('mod_branches', {
   modId: text('mod_id').notNull().references(() => mods.id, { onDelete: 'cascade' }),
   name: text('name').notNull(),
   description: text('description').notNull().default(''),
+  // Optional upstream branch whose newer approved releases also serve on this branch (no duplicate upload/ping)
+  syncedBranchId: text('synced_branch_id'),
   position: integer('position').notNull().default(0),
   createdAt: integer('created_at', { mode: 'timestamp_ms' }).notNull()
 }, (t) => [

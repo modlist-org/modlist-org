@@ -47,6 +47,7 @@ export interface BranchDto {
   description: string
   isDefault: boolean
   isBeta: boolean
+  syncedBranchId: string | null
   position: number
 }
 
@@ -240,6 +241,7 @@ function toBranchDto(b: ModBranchRow, mod: Pick<ModRow, 'defaultBranchId' | 'bet
     description: b.description,
     isDefault: b.id === mod.defaultBranchId,
     isBeta: b.id === mod.betaBranchId,
+    syncedBranchId: b.syncedBranchId ?? null,
     position: b.position
   }
 }
@@ -293,10 +295,34 @@ export function isModManager(mod: ModDto, user: { id: string; isAdmin: boolean; 
   )
 }
 
-// Newest approved version of each branch; latestVersion/latestBetaVersion keep the pre-branch API shape
+// Collects a branch id and any upstream branches it syncs from, stopping on missing targets or cycles
+export function branchSyncChain(
+  branches: ReadonlyArray<{ id?: string; _id?: string; syncedBranchId?: string | null }>,
+  startId: string | null | undefined
+): Set<string> {
+  const seen = new Set<string>()
+  if (!startId) return seen
+  const byId = new Map<string, string | null>()
+  for (const b of branches) {
+    const id = b.id ?? b._id
+    if (id) byId.set(id, b.syncedBranchId ?? null)
+  }
+  let cur: string | null | undefined = startId
+  while (cur && !seen.has(cur)) {
+    seen.add(cur)
+    cur = byId.get(cur)
+  }
+  return seen
+}
+
+// Newest approved version of each branch (including synced upstream branches); latestVersion/latestBetaVersion keep the pre-branch API shape
 export function latestVersions(mod: ModDto, versions: VersionDto[]) {
   const approved = versions.filter((v) => v.isApproved)
-  const latestIn = (branchId: string | null) => branchId ? approved.find((v) => v.branchId === branchId) ?? null : null
+  const latestIn = (branchId: string | null) => {
+    if (!branchId) return null
+    const chain = branchSyncChain(mod.branches, branchId)
+    return approved.find((v) => chain.has(v.branchId)) ?? null
+  }
   const latestVersion = latestIn(mod.defaultBranchId)
   const latestBeta = latestIn(mod.betaBranchId)
   const latestBetaVersion = latestBeta && (!latestVersion || new Date(latestBeta.createdAt) > new Date(latestVersion.createdAt))

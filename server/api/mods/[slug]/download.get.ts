@@ -2,6 +2,7 @@ import { and, desc, eq, sql } from 'drizzle-orm'
 import { mods, modBranches, modVersions } from '../../../db/schema'
 import { useDb } from '../../../utils/db'
 import { detectPlatform, normalizeLoader, normalizePlatform, pickVersionFile, versionFiles } from '../../../utils/mod-platform'
+import { branchSyncChain } from '../../../utils/mod-repo'
 
 export default defineEventHandler(async (event) => {
   const slug = getRouterParam(event, 'slug')?.toLowerCase()
@@ -52,26 +53,32 @@ export default defineEventHandler(async (event) => {
       })
     }
 
-    const approvedVersions = await db.select().from(modVersions)
-      .where(and(eq(modVersions.modId, mod.id), eq(modVersions.isApproved, true)))
-      .orderBy(desc(modVersions.createdAt))
+    const [approvedVersions, branches] = await db.batch([
+      db.select().from(modVersions)
+        .where(and(eq(modVersions.modId, mod.id), eq(modVersions.isApproved, true)))
+        .orderBy(desc(modVersions.createdAt)),
+      db.select({ id: modBranches.id, name: modBranches.name, syncedBranchId: modBranches.syncedBranchId })
+        .from(modBranches).where(eq(modBranches.modId, mod.id))
+    ])
 
     // `branch` takes a branch id or name; otherwise `beta=true` picks the default beta branch
     let branchId = isBeta ? mod.betaBranchId : mod.defaultBranchId
     if (branchQuery) {
-      const branches = await db.select({ id: modBranches.id, name: modBranches.name }).from(modBranches).where(eq(modBranches.modId, mod.id))
       const branch = branches.find((b) => b.id === branchQuery) ?? branches.find((b) => b.name.toLowerCase() === branchQuery.toLowerCase())
       if (!branch) {
         throw createError({ statusCode: 404, statusMessage: 'Branch not found.' })
       }
       branchId = branch.id
     }
-    const inBranch = (v: typeof approvedVersions[number]) => (v.branchId ?? mod.defaultBranchId) === branchId
+    const chain = branchSyncChain(branches, branchId)
+    const inExactBranch = (v: typeof approvedVersions[number]) => (v.branchId ?? mod.defaultBranchId) === branchId
+    const inSyncedBranch = (v: typeof approvedVersions[number]) => chain.has((v.branchId ?? mod.defaultBranchId) ?? '')
 
     const targetVersion = versionStr
-      ? approvedVersions.find((v) => v.version === versionStr && inBranch(v))
+      ? approvedVersions.find((v) => v.version === versionStr && inExactBranch(v))
+        ?? approvedVersions.find((v) => v.version === versionStr && inSyncedBranch(v))
         ?? (branchQuery ? undefined : approvedVersions.find((v) => v.version === versionStr))
-      : approvedVersions.find(inBranch)
+      : approvedVersions.find(inSyncedBranch)
 
     // `file` picks an exact file (index from the version's public file list); otherwise match loader / OS / game version
     const files = targetVersion ? versionFiles(targetVersion) : []

@@ -1,9 +1,9 @@
 import { eq } from 'drizzle-orm'
 import { mods, modBranches, modVersions } from '../../../../db/schema'
 import { requireManagedMod, validateBranchName } from '../../../../utils/branch'
-import { findBranch } from '../../../../utils/mod-repo'
+import { branchSyncChain, findBranch } from '../../../../utils/mod-repo'
 
-// Rename a branch, or make it the mod's default / default beta branch
+// Rename a branch, sync it with another branch, or make it the mod's default / default beta branch
 export default defineEventHandler(async (event) => {
   const { db, mod } = await requireManagedMod(event)
   const branchId = getRouterParam(event, 'branchId') ?? ''
@@ -16,6 +16,27 @@ export default defineEventHandler(async (event) => {
   const branchUpdates: Partial<typeof modBranches.$inferInsert> = {}
   if (body.name !== undefined) branchUpdates.name = (await validateBranchName(db, mod, body.name, branch.id)).name
   if (typeof body.description === 'string') branchUpdates.description = body.description.trim().slice(0, 300)
+  if (body.syncedBranchId !== undefined) {
+    if (body.syncedBranchId === null || body.syncedBranchId === '') {
+      branchUpdates.syncedBranchId = null
+    } else if (typeof body.syncedBranchId === 'string') {
+      const targetId = body.syncedBranchId.trim()
+      if (targetId === branch.id) {
+        throw createError({ statusCode: 400, statusMessage: 'A branch cannot sync with itself.' })
+      }
+      const allBranches = await db.select({ id: modBranches.id, syncedBranchId: modBranches.syncedBranchId })
+        .from(modBranches).where(eq(modBranches.modId, mod.id))
+      if (!allBranches.some((b) => b.id === targetId)) {
+        throw createError({ statusCode: 400, statusMessage: 'Sync target branch not found.' })
+      }
+      if (branchSyncChain(allBranches, targetId).has(branch.id)) {
+        throw createError({ statusCode: 400, statusMessage: 'Circular branch sync is not allowed.' })
+      }
+      branchUpdates.syncedBranchId = targetId
+    } else {
+      throw createError({ statusCode: 400, statusMessage: 'Invalid syncedBranchId.' })
+    }
+  }
 
   const modUpdates: Partial<typeof mods.$inferInsert> = {}
   if (body.isDefault === true) {
