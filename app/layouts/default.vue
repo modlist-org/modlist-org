@@ -150,6 +150,7 @@
         </NuxtLink>
         <div class="site-footer-links">
           <NuxtLink to="/cli">CLI</NuxtLink>
+          <NuxtLink to="/docs">{{ t('nav.api_docs') }}</NuxtLink>
           <NuxtLink to="/privacy">{{ t('nav.privacy') }}</NuxtLink>
           <NuxtLink to="/terms">{{ t('nav.terms') }}</NuxtLink>
           <NuxtLink to="/contact">{{ t('nav.contact') }}</NuxtLink>

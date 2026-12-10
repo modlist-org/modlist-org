@@ -209,6 +209,9 @@ curl -X POST {{ siteOrigin }}/api/mods/&lt;slug&gt;/versions \
               <li>{{ t('bots.rule_admin_gate') }}</li>
               <li>{{ t('bots.rule_no_admin_panel') }}</li>
             </ul>
+            <p class="guide-lead">
+              <NuxtLink to="/docs#authentication">{{ t('docs.title') }} &rarr;</NuxtLink>
+            </p>
           </section>
         </div>
 

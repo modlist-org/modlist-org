@@ -33,7 +33,8 @@ export default defineNuxtConfig({
   routeRules: {
     '/install.sh': { headers: { 'content-type': 'text/plain; charset=utf-8' } },
     '/install.ps1': { headers: { 'content-type': 'text/plain; charset=utf-8' } },
-    '/privacy.html': { redirect: { to: '/privacy', statusCode: 301 } }
+    '/privacy.html': { redirect: { to: '/privacy', statusCode: 301 } },
+    '/api-docs': { redirect: { to: '/docs', statusCode: 301 } }
   },
 
   modules: [
