@@ -53,15 +53,11 @@
             @click="toggle(id)"
           >
             <span>{{ label(id) }}</span>
-            <svg
+            <span
               class="game-select-indicator"
               :class="{ 'is-active': modelValue.includes(id) }"
-              viewBox="0 0 100 100"
               aria-hidden="true"
-            >
-              <circle v-if="modelValue.includes(id)" cx="50" cy="50" r="46" fill="currentColor" />
-              <circle v-else cx="50" cy="50" r="42" fill="none" stroke="currentColor" stroke-width="16" />
-            </svg>
+            />
           </button>
           <div v-if="filteredOptions.length === 0" class="game-select-empty">{{ t('submit.game_search_empty') }}</div>
         </div>
@@ -313,11 +309,25 @@ onBeforeUnmount(() => document.removeEventListener('click', onDocumentClick))
 }
 
 .game-select-indicator {
+  position: relative;
   width: 18px;
   height: 18px;
   flex-shrink: 0;
+  border-radius: 50%;
+  border: 3px solid currentColor;
   color: var(--text-tertiary);
   transition: color var(--dur-fast) var(--ease-out);
+}
+
+.game-select-indicator::after {
+  content: '';
+  position: absolute;
+  inset: -1px;
+  border-radius: 50%;
+  background-color: currentColor;
+  transform: scale(0);
+  opacity: 0;
+  transition: transform var(--dur-fast) var(--ease-out), opacity var(--dur-fast) var(--ease-out);
 }
 
 .game-select-row:hover .game-select-indicator:not(.is-active) {
@@ -326,6 +336,11 @@ onBeforeUnmount(() => document.removeEventListener('click', onDocumentClick))
 
 .game-select-indicator.is-active {
   color: var(--accent);
+}
+
+.game-select-indicator.is-active::after {
+  transform: scale(1);
+  opacity: 1;
 }
 
 .game-select-empty {
@@ -338,7 +353,9 @@ onBeforeUnmount(() => document.removeEventListener('click', onDocumentClick))
   .game-select-header,
   .game-select-tag-remove,
   .game-select-chevron,
-  .game-select-row {
+  .game-select-row,
+  .game-select-indicator,
+  .game-select-indicator::after {
     transition: none;
   }
 }

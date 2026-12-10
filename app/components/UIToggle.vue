@@ -14,22 +14,17 @@
         :disabled="isDisabled"
         @change="onChange"
       >
-      <svg
+      <span
         class="ui-toggle-indicator"
-        :class="{ 'is-active': modelValue, 'animate-bounce': isAnimating }"
-        viewBox="0 0 100 100"
+        :class="{ 'is-active': modelValue }"
         aria-hidden="true"
-        @animationend="isAnimating = false"
-      >
-        <circle v-if="modelValue" cx="50" cy="50" r="46" fill="currentColor" />
-        <circle v-else cx="50" cy="50" r="42" fill="none" stroke="currentColor" stroke-width="16" />
-      </svg>
+      />
     </span>
   </label>
 </template>
 
 <script setup lang="ts">
-import { computed, ref, watch } from 'vue'
+import { computed } from 'vue'
 
 const props = defineProps<{
   modelValue: boolean
@@ -46,11 +41,6 @@ const emit = defineEmits<{
 }>()
 
 const isDisabled = computed(() => Boolean(props.disabled || props.blocked))
-const isAnimating = ref(false)
-
-watch(() => props.modelValue, () => {
-  isAnimating.value = true
-})
 
 const onChange = (event: Event) => {
   if (isDisabled.value) return
@@ -120,10 +110,25 @@ const onChange = (event: Event) => {
 }
 
 .ui-toggle-indicator {
+  position: relative;
   width: 18px;
   height: 18px;
+  border-radius: 50%;
+  border: 3px solid currentColor;
   color: var(--text-tertiary);
+  pointer-events: none;
   transition: color var(--dur-fast) var(--ease-out);
+}
+
+.ui-toggle-indicator::after {
+  content: '';
+  position: absolute;
+  inset: -1px;
+  border-radius: 50%;
+  background-color: currentColor;
+  transform: scale(0);
+  opacity: 0;
+  transition: transform var(--dur-fast) var(--ease-out), opacity var(--dur-fast) var(--ease-out);
 }
 
 .ui-toggle:hover:not(.is-disabled) .ui-toggle-indicator:not(.is-active) {
@@ -134,20 +139,9 @@ const onChange = (event: Event) => {
   color: var(--accent);
 }
 
-@keyframes ui-toggle-pop {
-  0% {
-    transform: scale(1);
-  }
-  40% {
-    transform: scale(1.18);
-  }
-  100% {
-    transform: scale(1);
-  }
-}
-
-.ui-toggle-indicator.animate-bounce {
-  animation: ui-toggle-pop 240ms var(--ease-out);
+.ui-toggle-indicator.is-active::after {
+  transform: scale(1);
+  opacity: 1;
 }
 
 .ui-toggle-input:focus-visible + .ui-toggle-indicator {
@@ -157,8 +151,9 @@ const onChange = (event: Event) => {
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .ui-toggle-indicator.animate-bounce {
-    animation: none;
+  .ui-toggle-indicator,
+  .ui-toggle-indicator::after {
+    transition: none;
   }
 }
 
@@ -173,6 +168,10 @@ const onChange = (event: Event) => {
 
   .ui-toggle-indicator.is-active {
     color: Highlight;
+  }
+
+  .ui-toggle-indicator.is-active::after {
+    background-color: Highlight;
   }
 }
 </style>
