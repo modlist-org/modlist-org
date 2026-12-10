@@ -155,7 +155,7 @@ h1, h2, h3, h4 {
   height: 100%;
   display: flex;
   align-items: center;
-  gap: var(--space-xl);
+  gap: var(--space-md);
 }
 
 .brand {
@@ -185,6 +185,7 @@ h1, h2, h3, h4 {
   gap: var(--space-2xs);
   flex: 1;
   min-width: 0;
+  overflow: hidden;
 }
 
 .site-nav-link {
@@ -192,13 +193,14 @@ h1, h2, h3, h4 {
   align-items: center;
   gap: var(--space-xs);
   height: 36px;
-  padding: 0 var(--space-sm);
+  padding: 0 10px;
   border-radius: var(--radius-sm);
   color: var(--text-secondary);
   text-decoration: none;
   font-size: var(--text-sm);
   font-weight: 500;
   white-space: nowrap;
+  flex-shrink: 0;
   transition: color var(--dur-micro) var(--ease-out), background-color var(--dur-micro) var(--ease-out);
 }
 
@@ -384,6 +386,38 @@ h1, h2, h3, h4 {
   display: none;
 }
 
+.site-header.is-measuring * {
+  transition: none !important;
+}
+
+.site-header.is-measuring .mobile-nav {
+  display: flex;
+}
+
+.site-header.is-nav-collapsed .site-nav {
+  display: none;
+}
+
+.site-header.is-nav-collapsed .header-actions .menu-toggle {
+  display: inline-flex;
+}
+
+.site-header.is-nav-collapsed .mobile-nav {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3xs);
+  padding: var(--space-xs) max(var(--gutter), calc((100% - var(--container)) / 2 + var(--gutter))) var(--space-md);
+  max-height: calc(100dvh - var(--header-height));
+  overflow-y: auto;
+  background: var(--bg-elev);
+  border-bottom: var(--rule-hair) solid var(--border);
+}
+
+.site-header.is-nav-collapsed .mobile-nav .site-nav-link {
+  height: 44px;
+  font-size: var(--text-md);
+}
+
 @media (max-width: 960px) {
   .site-nav {
     display: none;
@@ -395,7 +429,9 @@ h1, h2, h3, h4 {
     display: flex;
     flex-direction: column;
     gap: var(--space-3xs);
-    padding: var(--space-xs) var(--space-md) var(--space-md);
+    padding: var(--space-xs) var(--gutter) var(--space-md);
+    max-height: calc(100dvh - var(--header-height));
+    overflow-y: auto;
     background: var(--bg-elev);
     border-bottom: var(--rule-hair) solid var(--border);
   }

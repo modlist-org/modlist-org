@@ -1,13 +1,13 @@
 <template>
   <div class="app-shell">
-    <header class="site-header">
-      <div class="container site-header-inner">
+    <header ref="headerRef" class="site-header" :class="{ 'is-nav-collapsed': navCollapsed }">
+      <div ref="headerInnerRef" class="container site-header-inner">
         <NuxtLink to="/" class="brand" @click="mobileOpen = false">
           <BrandMark />
           <span class="brand-name">modlist.org</span>
         </NuxtLink>
 
-        <nav class="site-nav">
+        <nav ref="siteNavRef" class="site-nav" aria-label="Primary">
           <NuxtLink
             v-for="link in navLinks"
             :key="link.to"
@@ -42,7 +42,7 @@
 
           <div v-if="loading" class="skeleton" style="width: 120px; height: 40px;" />
           <div v-else-if="user" ref="userMenuRef" class="user-menu">
-            <button type="button" class="user-menu-trigger" :aria-expanded="userMenuOpen" @click="userMenuOpen = !userMenuOpen">
+            <button type="button" class="user-menu-trigger" :aria-expanded="userMenuOpen" @click="toggleUserMenu">
               <img :src="user.avatar || '/images/default_avatar.png'" alt="" @error="onAvatarError">
               <span class="user-menu-name">{{ user.globalName || user.username }}</span>
               <svg aria-hidden="true" class="user-menu-triangle" :class="{ 'is-expanded': userMenuOpen }" viewBox="0 0 24 24"><polygon points="6,9 12,15 18,9" fill="currentColor" /></svg>
@@ -72,13 +72,20 @@
             {{ t('nav.login') }}
           </a>
 
-          <button type="button" class="btn btn-ghost btn-icon menu-toggle" :aria-label="t('nav.menu')" @click="mobileOpen = !mobileOpen">
+          <button type="button" class="btn btn-ghost btn-icon menu-toggle" :aria-label="t('nav.menu')" :aria-expanded="mobileOpen" aria-controls="mobile-nav" @click="toggleMobileMenu">
             <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path v-if="!mobileOpen" d="M4 7h16M4 12h16M4 17h16" /><path v-else d="M6 6l12 12M18 6 6 18" /></svg>
           </button>
         </div>
       </div>
-      <nav v-if="mobileOpen" class="mobile-nav" @click="mobileOpen = false">
-        <NuxtLink v-for="link in navLinks" :key="link.to" :to="link.to" class="site-nav-link">
+      <nav v-if="mobileOpen" id="mobile-nav" class="mobile-nav" aria-label="Primary" @click="mobileOpen = false">
+        <NuxtLink
+          v-for="link in navLinks"
+          :key="link.to"
+          :to="link.to"
+          class="site-nav-link"
+          active-class="active"
+          :exact-active-class="link.to === '/' ? 'active' : undefined"
+        >
           {{ link.label }}
           <span v-if="link.count" class="nav-count">{{ link.count }}</span>
         </NuxtLink>
@@ -191,19 +198,81 @@ const navLinks = computed(() => {
   return links
 })
 
+const headerRef = ref<HTMLElement | null>(null)
+const headerInnerRef = ref<HTMLElement | null>(null)
+const siteNavRef = ref<HTMLElement | null>(null)
+const navCollapsed = ref(false)
 const mobileOpen = ref(false)
 const userMenuOpen = ref(false)
 const userMenuRef = ref<HTMLElement | null>(null)
+
+let headerResizeObserver: ResizeObserver | null = null
+let measureRaf: number | null = null
+
+const updateNavCollapse = () => {
+  const header = headerRef.value
+  const inner = headerInnerRef.value
+  const nav = siteNavRef.value
+  if (!header || !inner || !nav) return
+
+  const wasCollapsed = header.classList.contains('is-nav-collapsed')
+  header.classList.add('is-measuring')
+  if (wasCollapsed) {
+    header.classList.remove('is-nav-collapsed')
+  }
+
+  const navHiddenByMedia = getComputedStyle(nav).display === 'none'
+  const overflows = navHiddenByMedia
+    || nav.scrollWidth > nav.clientWidth
+    || inner.scrollWidth > inner.clientWidth
+
+  header.classList.toggle('is-nav-collapsed', overflows)
+  navCollapsed.value = overflows
+  if (!overflows) {
+    mobileOpen.value = false
+  }
+
+  if (measureRaf !== null) cancelAnimationFrame(measureRaf)
+  measureRaf = requestAnimationFrame(() => {
+    header.classList.remove('is-measuring')
+    measureRaf = null
+  })
+}
+
+const toggleUserMenu = () => {
+  userMenuOpen.value = !userMenuOpen.value
+  if (userMenuOpen.value) mobileOpen.value = false
+}
+
+const toggleMobileMenu = () => {
+  mobileOpen.value = !mobileOpen.value
+  if (mobileOpen.value) userMenuOpen.value = false
+}
 
 const onAvatarError = (e: Event) => {
   (e.target as HTMLImageElement).src = '/images/default_avatar.png'
 }
 
 const onDocumentClick = (e: MouseEvent) => {
-  if (userMenuRef.value && !userMenuRef.value.contains(e.target as Node)) {
+  const target = e.target as Node
+  if (userMenuRef.value && !userMenuRef.value.contains(target)) {
     userMenuOpen.value = false
   }
+  if (mobileOpen.value && headerRef.value && !headerRef.value.contains(target)) {
+    mobileOpen.value = false
+  }
 }
+
+const onDocumentKeydown = (e: KeyboardEvent) => {
+  if (e.key === 'Escape') {
+    userMenuOpen.value = false
+    mobileOpen.value = false
+  }
+}
+
+watch([navLinks, locale, user, loading], () => {
+  nextTick(updateNavCollapse)
+})
 
 // Tooltip collision bounds checks
 const tooltipRef = ref<HTMLElement | null>(null)
@@ -255,10 +324,21 @@ watch([tooltipX, tooltipY, tooltipVisible, tooltipText], () => {
 
 onMounted(async () => {
   document.addEventListener('click', onDocumentClick)
+  document.addEventListener('keydown', onDocumentKeydown)
+  if (headerInnerRef.value && typeof ResizeObserver !== 'undefined') {
+    headerResizeObserver = new ResizeObserver(updateNavCollapse)
+    headerResizeObserver.observe(headerInnerRef.value)
+  }
+  updateNavCollapse()
+  document.fonts?.ready.then(updateNavCollapse)
   await fetchUser()
+  nextTick(updateNavCollapse)
 })
 
 onBeforeUnmount(() => {
   document.removeEventListener('click', onDocumentClick)
+  document.removeEventListener('keydown', onDocumentKeydown)
+  headerResizeObserver?.disconnect()
+  if (measureRaf !== null) cancelAnimationFrame(measureRaf)
 })
 </script>
