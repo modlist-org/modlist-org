@@ -189,6 +189,8 @@
   "mod.details.latest_version": "最新版本",
   "mod.details.updated": "更新于",
   "mod.details.pending_notice": "此模组正在等待管理员审核。",
+  "mod.neoumm_banner.title": "NeoUMM 无需 UMMBridge，即可更快地同时运行 UMM、MelonLoader 和 BepInEx 模组。",
+  "mod.neoumm_banner.close": "关闭",
   "mod.details.info": "信息",
   "mod.details.links": "链接",
   "mod.details.creators": "创作者",

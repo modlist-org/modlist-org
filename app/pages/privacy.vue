@@ -141,6 +141,11 @@
               <td>이용자가 선택한 표시 언어 유지</td>
             </tr>
             <tr>
+              <td><code>neoumm_banner_closed</code></td>
+              <td>기능 쿠키 (1일)</td>
+              <td>닫은 NeoUMM 안내 배너를 다시 표시하지 않음</td>
+            </tr>
+            <tr>
               <td><code>overlayer_settings</code>, <code>selected_games</code></td>
               <td>브라우저 localStorage</td>
               <td>UI 언어 설정 및 홈 화면 게임 필터 선택 상태 유지</td>
@@ -318,6 +323,11 @@
               <td><code>i18n_redirected</code></td>
               <td>Functional Cookie</td>
               <td>Remembers your preferred display language</td>
+            </tr>
+            <tr>
+              <td><code>neoumm_banner_closed</code></td>
+              <td>Functional Cookie (1 day)</td>
+              <td>Keeps a dismissed NeoUMM banner hidden</td>
             </tr>
             <tr>
               <td><code>overlayer_settings</code>, <code>selected_games</code></td>

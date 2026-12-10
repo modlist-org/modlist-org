@@ -194,6 +194,8 @@
   "mod.details.latest_version": "Latest version",
   "mod.details.updated": "Updated",
   "mod.details.pending_notice": "This mod is awaiting administrator approval.",
+  "mod.neoumm_banner.title": "NeoUMM runs UMM, MelonLoader and BepInEx mods together, faster, with no UMMBridge needed.",
+  "mod.neoumm_banner.close": "Close",
   "mod.details.info": "Details",
   "mod.details.links": "Links",
   "mod.details.creators": "Creators",

@@ -5,6 +5,19 @@
   </div>
 
   <div v-else-if="mod" class="mod-page">
+    <!-- Edge-style "try NeoUMM" banner on UMMBridge, which NeoUMM supersedes; backdrop follows neoumm.modlist.org -->
+    <aside v-if="isUmmBridge && !neoummBannerClosed" class="neoumm-banner">
+      <svg class="neoumm-banner-logo" aria-hidden="true" viewBox="0 0 32 32"><rect width="32" height="32" rx="7" fill="#161618" /><rect x="0.75" y="0.75" width="30.5" height="30.5" rx="6.25" fill="none" stroke="#2B2B30" stroke-width="1.5" /><path d="M9.5 23V9h3.2l6.6 9.3V9h3.2v14h-3.1l-6.7-9.4V23H9.5z" fill="#7CD6A0" /></svg>
+      <img class="neoumm-banner-shot" src="/images/neoumm-mods.webp" alt="" width="1920" height="1200" loading="lazy">
+      <div class="neoumm-banner-body">
+        <p class="neoumm-banner-title">{{ t('mod.neoumm_banner.title') }}</p>
+        <a href="https://neoumm.modlist.org" target="_blank" rel="noopener" class="neoumm-banner-cta">{{ t('home.get_app') }}</a>
+      </div>
+      <button type="button" class="neoumm-banner-close" :aria-label="t('mod.neoumm_banner.close')" @click="neoummBannerClosed = true">
+        <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M18 6 6 18M6 6l12 12" /></svg>
+      </button>
+    </aside>
+
     <!-- Status callouts -->
     <div v-if="!mod.isApproved && mod.rejectionReason" class="callout callout-danger">
       <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9" /><path d="m15 9-6 6M9 9l6 6" /></svg>
@@ -591,7 +604,7 @@
 
 <script setup lang="ts">
 import { ref, computed, nextTick, onMounted, watch } from 'vue'
-import { useRoute, useI18n, navigateTo, useFetch, useSeoMeta } from '#imports'
+import { useRoute, useI18n, navigateTo, useFetch, useSeoMeta, useCookie } from '#imports'
 import { UIDropdown, UIToggle } from 'overlayer-ui'
 import { useAuth } from '../../composables/useAuth'
 import { renderSafeMarkdown } from '../../utils/markdown'
@@ -971,6 +984,10 @@ watch(activeDependencySlugs, async (slugs) => {
   }
 }, { immediate: true })
 
+const isUmmBridge = computed(() => /github\.com\/modlist-org\/ummbridge(?:[/?#.]|$)/i.test(mod.value?.sourceUrl ?? ''))
+// Cookie (not localStorage) so SSR skips the banner without a flash; X hides it for a day
+const neoummBannerClosed = useCookie<boolean>('neoumm_banner_closed', { default: () => false, maxAge: 60 * 60 * 24, sameSite: 'lax' })
+
 const sourceInfo = computed(() => {
   const url = activeSourceUrl.value
   if (!url) return null
@@ -1289,6 +1306,129 @@ h1, h2, h3, .page-title, .section-title, .empty-title {
   display: flex;
   flex-direction: column;
   gap: 20px;
+}
+
+/* NeoUMM banner: full-bleed under the site header, colours from neoumm.modlist.org */
+.neoumm-banner {
+  position: relative;
+  overflow: hidden;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  min-height: 220px;
+  margin: calc(-1 * var(--space-xl)) calc(50% - 50vw) 0;
+  padding: 32px 64px;
+  background:
+    radial-gradient(420px 240px at 14% 55%, rgb(124 214 160 / 0.13), transparent 70%),
+    radial-gradient(circle, rgb(46 46 53) 1.5px, transparent 1.6px) center / 28px 28px,
+    oklch(20.1% 0.005 286);
+  border-bottom: 1px solid oklch(29.1% 0.009 286);
+}
+
+.neoumm-banner-logo {
+  position: absolute;
+  left: max(24px, 9%);
+  top: 50%;
+  width: 104px;
+  height: 104px;
+  transform: translateY(-50%) rotate(-10deg);
+  filter: drop-shadow(0 0 28px rgb(124 214 160 / 0.35));
+}
+
+.neoumm-banner-shot {
+  position: absolute;
+  right: max(16px, 4%);
+  top: 40px;
+  width: 300px;
+  height: auto;
+  border: 1px solid oklch(38% 0.012 286);
+  border-radius: 10px;
+  box-shadow: 0 24px 48px rgb(0 0 0 / 0.45);
+  transform: rotate(-6deg);
+}
+
+.neoumm-banner-body {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 18px;
+  max-width: 540px;
+  text-align: center;
+}
+
+.neoumm-banner-title {
+  margin: 0;
+  color: oklch(97.3% 0.005 286);
+  font-size: 24px;
+  font-weight: 600;
+  line-height: 1.35;
+  word-break: keep-all;
+  text-shadow: 0 2px 12px rgb(0 0 0 / 0.5);
+}
+
+.neoumm-banner-cta {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 0 24px;
+  border-radius: 6px;
+  background: oklch(80.5% 0.117 156);
+  color: oklch(18.6% 0.015 163);
+  font-size: 15px;
+  font-weight: 600;
+  text-decoration: none;
+  transition: background-color var(--dur-micro);
+}
+
+.neoumm-banner-cta:hover {
+  background: oklch(85.5% 0.098 157);
+}
+
+.neoumm-banner-close {
+  position: absolute;
+  top: 12px;
+  right: 12px;
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: oklch(72% 0.012 286);
+  cursor: pointer;
+}
+
+.neoumm-banner-close:hover {
+  background: oklch(27.4% 0.007 286);
+  color: oklch(97.3% 0.005 286);
+}
+
+.neoumm-banner-close svg {
+  width: 18px;
+  height: 18px;
+}
+
+@media (max-width: 1180px) {
+  .neoumm-banner-shot {
+    display: none;
+  }
+}
+
+@media (max-width: 760px) {
+  .neoumm-banner {
+    min-height: 0;
+    padding: 40px 24px 32px;
+  }
+
+  .neoumm-banner-logo {
+    display: none;
+  }
+
+  .neoumm-banner-title {
+    font-size: 18px;
+  }
 }
 
 /* Callouts */

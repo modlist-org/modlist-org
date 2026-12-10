@@ -189,6 +189,8 @@
   "mod.details.latest_version": "최신 버전",
   "mod.details.updated": "업데이트",
   "mod.details.pending_notice": "이 모드는 관리자 승인을 기다리고 있습니다.",
+  "mod.neoumm_banner.title": "NeoUMM은 UMMBridge 없이도 UMM, MelonLoader, BepInEx 모드를 한 번에, 더 빠르게 실행합니다.",
+  "mod.neoumm_banner.close": "닫기",
   "mod.details.info": "정보",
   "mod.details.links": "링크",
   "mod.details.creators": "제작자",
