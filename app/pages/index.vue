@@ -726,7 +726,7 @@ onMounted(() => {
 }
 
 .mod-row.featured {
-  box-shadow: inset 2px 0 0 var(--accent);
+  background-image: linear-gradient(90deg, color-mix(in oklab, var(--warning) 10%, transparent) 0%, transparent 28%);
 }
 
 .mod-row:focus-visible {
