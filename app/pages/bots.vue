@@ -115,17 +115,18 @@
                 <!-- Inline Access Management checkboxes -->
                 <form v-if="editingAccessId === bot._id" class="access-panel" @submit.prevent="saveAccess(bot)">
                   <div class="access-grid">
-                    <label v-for="perm in BOT_PERMISSIONS" :key="perm" class="perm-check">
-                      <input
-                        v-model="accessDraft"
-                        type="checkbox"
-                        :value="perm"
-                      >
+                    <UIToggle
+                      v-for="perm in BOT_PERMISSIONS"
+                      :key="perm"
+                      class="perm-toggle"
+                      :model-value="accessDraft.includes(perm)"
+                      @update:model-value="(val) => togglePerm(accessDraft, perm, val)"
+                    >
                       <span class="perm-check-text">
                         <strong>{{ t(`bots.perm.${perm}.label`) }} <code class="perm-code">{{ perm }}</code></strong>
                         <span>{{ t(`bots.perm.${perm}.desc`) }}</span>
                       </span>
-                    </label>
+                    </UIToggle>
                   </div>
                   <div class="access-actions">
                     <button type="submit" class="btn btn-primary btn-sm" :disabled="busyId === bot._id">{{ t('bots.save_access') }}</button>
@@ -234,17 +235,18 @@ curl -X POST {{ siteOrigin }}/api/mods/&lt;slug&gt;/versions \
             <div class="form-group">
               <span class="perm-group-label">{{ t('bots.initial_permissions') }}</span>
               <div class="register-perms">
-                <label v-for="perm in BOT_PERMISSIONS" :key="perm" class="perm-check">
-                  <input
-                    v-model="registerPermissions"
-                    type="checkbox"
-                    :value="perm"
-                  >
+                <UIToggle
+                  v-for="perm in BOT_PERMISSIONS"
+                  :key="perm"
+                  class="perm-toggle"
+                  :model-value="registerPermissions.includes(perm)"
+                  @update:model-value="(val) => togglePerm(registerPermissions, perm, val)"
+                >
                   <span class="perm-check-text">
                     <strong>{{ t(`bots.perm.${perm}.label`) }}</strong>
                     <span>{{ t(`bots.perm.${perm}.desc`) }}</span>
                   </span>
-                </label>
+                </UIToggle>
               </div>
             </div>
 
@@ -329,6 +331,12 @@ const copiedKey = ref<string | null>(null)
 const siteOrigin = computed(() => import.meta.client ? window.location.origin : 'https://modlist.org')
 const myBots = computed(() => bots.value.filter((b) => b.isMine))
 const otherBots = computed(() => bots.value.filter((b) => !b.isMine))
+
+const togglePerm = (list: BotPermission[], perm: BotPermission, checked: boolean) => {
+  const idx = list.indexOf(perm)
+  if (checked && idx === -1) list.push(perm)
+  else if (!checked && idx !== -1) list.splice(idx, 1)
+}
 
 const fetchBots = async () => {
   if (!user.value?.isAdmin || user.value.isBot) return
@@ -703,22 +711,31 @@ useSeoMeta({ title: () => `${t('bots.title')} - modlist.org`, robots: 'noindex' 
 .register-perms {
   display: flex;
   flex-direction: column;
-  gap: var(--space-sm);
+  gap: var(--space-2xs);
 }
 
-.perm-check {
-  display: flex;
-  align-items: flex-start;
-  gap: var(--space-sm);
-  cursor: pointer;
+.perm-toggle {
+  width: 100%;
+  align-items: center;
+  padding: var(--space-xs) var(--space-sm);
+  background-color: transparent;
+  border-color: transparent;
 }
 
-.perm-check input[type="checkbox"] {
-  width: 16px;
-  height: 16px;
-  margin-top: 3px;
-  flex-shrink: 0;
-  cursor: pointer;
+.perm-toggle:hover:not(.is-disabled) {
+  background-color: var(--surface-hover);
+  border-color: transparent;
+}
+
+.perm-toggle.is-active {
+  background-color: var(--surface);
+  border-color: transparent;
+}
+
+.perm-toggle :deep(.ui-toggle-label) {
+  white-space: normal;
+  overflow: visible;
+  text-overflow: unset;
 }
 
 .perm-check-text {
