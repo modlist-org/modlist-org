@@ -1,6 +1,10 @@
 <template>
   <div class="app-shell">
-    <header ref="headerRef" class="site-header" :class="{ 'is-nav-collapsed': navCollapsed }">
+    <header
+      ref="headerRef"
+      class="site-header"
+      :class="{ 'is-nav-collapsed': navCollapsed, 'is-scrolled': isScrolled }"
+    >
       <div ref="headerInnerRef" class="container site-header-inner">
         <NuxtLink to="/" class="brand" @click="mobileOpen = false">
           <BrandMark />
@@ -32,52 +36,80 @@
         <div class="header-actions">
           <div class="lang-dropdown">
             <UIDropdown
-              v-model="state.language"
+              :model-value="locale"
               default-value="en-US"
               :values="languages.map((l) => l.value)"
               :display="getLanguageName"
               disable-reset
+              aria-label="Language"
+              @update:model-value="onLanguageChange"
             />
           </div>
 
-          <div v-if="loading" class="skeleton" style="width: 120px; height: 40px;" />
+          <div v-if="loading" class="skeleton" style="width: 112px; height: 38px;" />
           <div v-else-if="user" ref="userMenuRef" class="user-menu">
-            <button type="button" class="user-menu-trigger" :aria-expanded="userMenuOpen" @click="toggleUserMenu">
+            <button
+              type="button"
+              class="user-menu-trigger"
+              aria-haspopup="menu"
+              :aria-expanded="userMenuOpen"
+              @click="toggleUserMenu"
+            >
               <img :src="user.avatar || '/images/default_avatar.png'" alt="" @error="onAvatarError">
               <span class="user-menu-name">{{ user.globalName || user.username }}</span>
-              <svg aria-hidden="true" class="user-menu-triangle" :class="{ 'is-expanded': userMenuOpen }" viewBox="0 0 24 24"><polygon points="6,9 12,15 18,9" fill="currentColor" /></svg>
+              <svg
+                aria-hidden="true"
+                class="user-menu-chevron"
+                :class="{ 'is-expanded': userMenuOpen }"
+                viewBox="0 0 20 20"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="1.8"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+              >
+                <path d="m5.5 7.75 4.5 4.5 4.5-4.5" />
+              </svg>
             </button>
-            <transition :css="false" v-bind="expandHooks">
-              <div v-if="userMenuOpen" class="user-menu-panel" @click="userMenuOpen = false">
+            <Transition :css="false" v-bind="expandHooks">
+              <div v-if="userMenuOpen" role="menu" class="user-menu-panel" @click="userMenuOpen = false">
                 <div class="user-menu-header">
                   <strong>{{ user.globalName || user.username }}</strong>
-                  <div class="user-menu-badges">
+                  <div v-if="user.isAdmin || user.isVerifiedDeveloper" class="user-menu-badges">
                     <span v-if="user.isAdmin" class="badge badge-admin">{{ t('nav.badge_admin') }}</span>
                     <span v-if="user.isVerifiedDeveloper" class="badge badge-verified">{{ t('mod.details.verified_source') }}</span>
                   </div>
                 </div>
-                <NuxtLink to="/submit" class="user-menu-item">{{ t('nav.submit') }}</NuxtLink>
-                <NuxtLink to="/pending" class="user-menu-item">
+                <NuxtLink to="/submit" role="menuitem" class="user-menu-item">{{ t('nav.submit') }}</NuxtLink>
+                <NuxtLink to="/pending" role="menuitem" class="user-menu-item">
                   {{ t('nav.pending_mods') }}
                   <span v-if="invitationsCount > 0" class="nav-count" style="margin-left: auto;">{{ invitationsCount }}</span>
                 </NuxtLink>
-                <NuxtLink to="/profile" class="user-menu-item">{{ t('nav.profile') }}</NuxtLink>
-                <NuxtLink v-if="user.isAdmin" to="/admin" class="user-menu-item">{{ t('nav.admin') }}</NuxtLink>
-                <NuxtLink v-if="user.isAdmin" to="/bots" class="user-menu-item">{{ t('nav.bots') }}</NuxtLink>
-                <button type="button" class="user-menu-item danger" @click="logout">{{ t('nav.logout') }}</button>
+                <NuxtLink to="/profile" role="menuitem" class="user-menu-item">{{ t('nav.profile') }}</NuxtLink>
+                <NuxtLink v-if="user.isAdmin" to="/admin" role="menuitem" class="user-menu-item">{{ t('nav.admin') }}</NuxtLink>
+                <NuxtLink v-if="user.isAdmin" to="/bots" role="menuitem" class="user-menu-item">{{ t('nav.bots') }}</NuxtLink>
+                <button type="button" role="menuitem" class="user-menu-item danger" @click="logout">{{ t('nav.logout') }}</button>
               </div>
-            </transition>
+            </Transition>
           </div>
           <a v-else href="/api/auth/login" class="btn btn-discord btn-sm">
             <svg aria-hidden="true" viewBox="0 0 127.14 96.36" fill="currentColor"><path :d="discordPath" /></svg>
             {{ t('nav.login') }}
           </a>
 
-          <button type="button" class="btn btn-ghost btn-icon menu-toggle" :aria-label="t('nav.menu')" :aria-expanded="mobileOpen" aria-controls="mobile-nav" @click="toggleMobileMenu">
+          <button
+            type="button"
+            class="btn btn-ghost btn-icon menu-toggle"
+            :aria-label="t('nav.menu')"
+            :aria-expanded="mobileOpen"
+            aria-controls="mobile-nav"
+            @click="toggleMobileMenu"
+          >
             <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path v-if="!mobileOpen" d="M4 7h16M4 12h16M4 17h16" /><path v-else d="M6 6l12 12M18 6 6 18" /></svg>
           </button>
         </div>
       </div>
+
       <nav v-if="mobileOpen" id="mobile-nav" class="mobile-nav" aria-label="Primary" @click="mobileOpen = false">
         <NuxtLink
           v-for="link in navLinks"
@@ -94,11 +126,13 @@
         <a href="https://discord.modlist.org" target="_blank" rel="noopener" class="site-nav-link">Discord</a>
         <div class="mobile-nav-lang" @click.stop>
           <UIDropdown
-            v-model="state.language"
+            :model-value="locale"
             default-value="en-US"
             :values="languages.map((l) => l.value)"
             :display="getLanguageName"
             disable-reset
+            aria-label="Language"
+            @update:model-value="onLanguageChange"
           />
         </div>
       </nav>
@@ -115,6 +149,7 @@
           <span>modlist.org</span>
         </NuxtLink>
         <div class="site-footer-links">
+          <NuxtLink to="/cli">CLI</NuxtLink>
           <NuxtLink to="/privacy">{{ t('nav.privacy') }}</NuxtLink>
           <NuxtLink to="/terms">{{ t('nav.terms') }}</NuxtLink>
           <NuxtLink to="/contact">{{ t('nav.contact') }}</NuxtLink>
@@ -124,10 +159,11 @@
       </div>
     </footer>
 
-    <transition name="tooltip-fade">
+    <Transition name="tooltip-fade">
       <div
         v-if="tooltipVisible"
         ref="tooltipRef"
+        role="tooltip"
         class="global-tooltip"
         :style="{
           left: `${adjustedX}px`,
@@ -136,46 +172,35 @@
       >
         {{ tooltipText }}
       </div>
-    </transition>
+    </Transition>
   </div>
 </template>
 
 <script setup lang="ts">
-import { computed, onBeforeUnmount, onMounted, ref, watch, nextTick } from 'vue'
+import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useI18n } from '#imports'
-import {
-  UIDropdown,
-  expandHooks,
-  useOverlayerState,
-  setI18nLocaleRef
-} from 'overlayer-ui'
+import { expandHooks } from '../utils/expandHooks'
+import { useOverlayerState } from '../composables/useOverlayerState'
+import type { SupportedLocale } from '../composables/useOverlayerState'
 import { useAuth } from '../composables/useAuth'
 
-const { t, locale } = useI18n()
+const { t, locale, setLocale } = useI18n()
 
 const {
-  state,
+  saveLanguage,
   tooltipText,
   tooltipVisible,
   tooltipX,
-  tooltipY
+  tooltipY,
+  hideTooltip
 } = useOverlayerState()
 
-// Sync overlayer language with standard Nuxt i18n
-setI18nLocaleRef(locale)
-
-// Two-way synchronization between overlayer state language and Nuxt i18n locale
-watch(() => state.language, (newLang) => {
+const onLanguageChange = (newLang: string) => {
   if (newLang && locale.value !== newLang) {
-    (locale as { value: string }).value = newLang
+    setLocale(newLang as SupportedLocale)
   }
-})
-
-watch(locale, (newLocale) => {
-  if (newLocale && state.language !== newLocale) {
-    state.language = newLocale
-  }
-}, { immediate: true })
+  saveLanguage(newLang)
+}
 
 const { user, loading, fetchUser, logout, invitationsCount } = useAuth()
 
@@ -190,7 +215,10 @@ const getLanguageName = (value: string) => languages.find((l) => l.value === val
 const discordPath = 'M107.7,8.07A105.15,105.15,0,0,0,77.26,0a77.19,77.19,0,0,0-3.3,6.83A96.67,96.67,0,0,0,53.22,6.83,77.19,77.19,0,0,0,49.88,0,105.15,105.15,0,0,0,19.44,8.07C3.66,31.58-1.86,54.65,1,77.53A105.73,105.73,0,0,0,32,96.36a77.7,77.7,0,0,0,6.63-10.85,68.43,68.43,0,0,1-10.5-5c.88-.65,1.72-1.34,2.53-2a75.58,75.58,0,0,0,73,0c.81.71,1.65,1.4,2.53,2a68.32,68.32,0,0,1-10.5,5,77.63,77.63,0,0,0,6.63,10.85,105.73,105.73,0,0,0,31-18.83C129.87,48.24,123.6,25.41,107.7,8.07ZM42.45,65.69C36.18,65.69,31,60,31,53S36.18,40.36,42.45,40.36,53.83,46,53.83,53,48.72,65.69,42.45,65.69Zm42.24,0C78.41,65.69,73.24,60,73.24,53S78.41,40.36,84.69,40.36,96.07,46,96.07,53,91,65.69,84.69,65.69Z'
 
 const navLinks = computed(() => {
-  const links: Array<{ to: string; label: string; count?: number }> = [{ to: '/', label: t('nav.home') }, { to: '/orgs', label: t('nav.organizations') }]
+  const links: Array<{ to: string; label: string; count?: number }> = [
+    { to: '/', label: t('nav.home') },
+    { to: '/orgs', label: t('nav.organizations') }
+  ]
   if (user.value) {
     links.push({ to: '/submit', label: t('nav.submit') })
     links.push({ to: '/pending', label: t('nav.pending_mods'), count: invitationsCount.value || undefined })
@@ -203,12 +231,17 @@ const headerRef = ref<HTMLElement | null>(null)
 const headerInnerRef = ref<HTMLElement | null>(null)
 const siteNavRef = ref<HTMLElement | null>(null)
 const navCollapsed = ref(false)
+const isScrolled = ref(false)
 const mobileOpen = ref(false)
 const userMenuOpen = ref(false)
 const userMenuRef = ref<HTMLElement | null>(null)
 
 let headerResizeObserver: ResizeObserver | null = null
 let measureRaf: number | null = null
+
+const updateScrollState = () => {
+  isScrolled.value = window.scrollY > 8
+}
 
 const updateNavCollapse = () => {
   const header = headerRef.value
@@ -268,6 +301,7 @@ const onDocumentKeydown = (e: KeyboardEvent) => {
   if (e.key === 'Escape') {
     userMenuOpen.value = false
     mobileOpen.value = false
+    hideTooltip()
   }
 }
 
@@ -275,7 +309,6 @@ watch([navLinks, locale, user, loading], () => {
   nextTick(updateNavCollapse)
 })
 
-// Tooltip collision bounds checks
 const tooltipRef = ref<HTMLElement | null>(null)
 const adjustedX = ref(-9999)
 const adjustedY = ref(-9999)
@@ -289,35 +322,23 @@ watch([tooltipX, tooltipY, tooltipVisible, tooltipText], () => {
 
   nextTick(() => {
     if (!tooltipRef.value) return
-    const el = tooltipRef.value
-    const rect = el.getBoundingClientRect()
-    
-    const width = rect.width
-    const height = rect.height
+    const rect = tooltipRef.value.getBoundingClientRect()
     const viewportWidth = window.innerWidth
     const viewportHeight = window.innerHeight
-    
+
     let x = tooltipX.value
     let y = tooltipY.value
-    
-    // Check right boundary (keep 16px safety padding)
-    if (x + width > viewportWidth - 16) {
-      x = viewportWidth - width - 16
+
+    if (x + rect.width > viewportWidth - 16) {
+      x = viewportWidth - rect.width - 16
     }
-    // Check left boundary
-    if (x < 16) {
-      x = 16
+    if (x < 16) x = 16
+
+    if (y + rect.height > viewportHeight - 16) {
+      y = viewportHeight - rect.height - 16
     }
-    
-    // Check bottom boundary (keep 16px safety padding)
-    if (y + height > viewportHeight - 16) {
-      y = viewportHeight - height - 16
-    }
-    // Check top boundary
-    if (y < 16) {
-      y = 16
-    }
-    
+    if (y < 16) y = 16
+
     adjustedX.value = x
     adjustedY.value = y
   })
@@ -326,6 +347,9 @@ watch([tooltipX, tooltipY, tooltipVisible, tooltipText], () => {
 onMounted(async () => {
   document.addEventListener('click', onDocumentClick)
   document.addEventListener('keydown', onDocumentKeydown)
+  window.addEventListener('scroll', updateScrollState, { passive: true })
+  updateScrollState()
+
   if (headerInnerRef.value && typeof ResizeObserver !== 'undefined') {
     headerResizeObserver = new ResizeObserver(updateNavCollapse)
     headerResizeObserver.observe(headerInnerRef.value)
@@ -339,6 +363,7 @@ onMounted(async () => {
 onBeforeUnmount(() => {
   document.removeEventListener('click', onDocumentClick)
   document.removeEventListener('keydown', onDocumentKeydown)
+  window.removeEventListener('scroll', updateScrollState)
   headerResizeObserver?.disconnect()
   if (measureRaf !== null) cancelAnimationFrame(measureRaf)
 })

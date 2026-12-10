@@ -20,59 +20,59 @@
 
     <!-- Status callouts -->
     <div v-if="!mod.isApproved && mod.rejectionReason" class="callout callout-danger">
-      <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9" /><path d="m15 9-6 6M9 9l6 6" /></svg>
+      <svg aria-hidden="true" class="callout-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9" /><path d="m15 9-6 6M9 9l6 6" /></svg>
       <span>{{ t('mod.rejection_reason_banner', { reason: mod.rejectionReason }) }}</span>
     </div>
     <div v-else-if="!mod.isApproved" class="callout callout-info">
-      <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9" /><path d="M12 7v5l3 2" /></svg>
+      <svg aria-hidden="true" class="callout-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9" /><path d="M12 7v5l3 2" /></svg>
       <span>{{ t('mod.details.pending_notice') }}</span>
     </div>
 
     <div v-if="mod.editRejectionReason" class="callout callout-danger">
-      <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9" /><path d="m15 9-6 6M9 9l6 6" /></svg>
+      <svg aria-hidden="true" class="callout-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9" /><path d="m15 9-6 6M9 9l6 6" /></svg>
       <span>{{ t('mod.edit_rejection_reason_banner', { reason: mod.editRejectionReason }) }}</span>
     </div>
 
     <!-- Pending Edit Banner (Only for owners/collabs/admins) -->
     <div v-if="mod.pendingEdit && isEditable" class="callout callout-warning pending-edit-callout">
-      <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 9v4m0 4h.01M10.29 3.86 1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0Z" /></svg>
+      <svg aria-hidden="true" class="callout-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 9v4m0 4h.01M10.29 3.86 1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0Z" /></svg>
       <span class="callout-text">{{ t('mod.details.pending_edit_banner') }}</span>
       <UIToggle
         v-model="showPreviewMode"
         :default-value="false"
         :label="t('mod.details.preview_changes')"
-        :font-size="13"
         class="preview-toggle"
       />
     </div>
 
-    <!-- Header -->
-    <header class="mod-hero">
+    <!-- Editorial Counter Header -->
+    <header class="mod-header">
       <div class="mod-logo">
         <img v-if="activeLogo" :src="activeLogo" :alt="activeName">
         <span v-else :style="fallbackGradientStyle">{{ activeName ? activeName.charAt(0).toUpperCase() : 'M' }}</span>
       </div>
 
-      <div class="mod-hero-info">
+      <div class="mod-identity">
         <div class="mod-title-row">
           <h1 class="mod-title">{{ activeName }}</h1>
-          <span v-if="mod.isFeatured" class="badge badge-featured">{{ t('sort.featured', 'Featured') }}</span>
-          <span v-if="!mod.isApproved" class="badge badge-pending">{{ t('mod.details.pending_approval') }}</span>
+          <span v-if="mod.isFeatured" class="status-pill badge-featured">{{ t('sort.featured', 'Featured') }}</span>
+          <span v-if="!mod.isApproved" class="status-pill badge-pending">{{ t('mod.details.pending_approval') }}</span>
         </div>
+
         <p class="mod-summary">{{ shownSummary }}</p>
 
         <div class="mod-creators">
-          <NuxtLink v-if="mod.organization" :to="`/orgs/${mod.organization.slug}`" class="creator-chip creator-chip-org">
+          <NuxtLink v-if="mod.organization" :to="`/orgs/${mod.organization.slug}`" class="creator-link creator-link-org">
             <OrgAvatar :name="mod.organization.name" :logo="mod.organization.logo" :size="22" />
             <span class="creator-name">{{ mod.organization.name }}</span>
           </NuxtLink>
-          <span v-if="!mod.organization" class="creator-chip">
+          <span v-if="!mod.organization" class="creator-link">
             <img :src="mod.authorId?.avatar || '/images/default_avatar.png'" alt="" @error="onAvatarError">
             <span class="creator-name">{{ mod.authorId?.globalName || mod.authorId?.username }}</span>
             <BotMark v-if="mod.authorId?.isBot" :owner="mod.authorId?.botOwner" />
             <VerifiedMark v-if="mod.authorId?.isVerifiedDeveloper" v-tooltip="t('mod.details.verified_source')" />
           </span>
-          <span v-for="c in outsideCollaborators" :key="c._id" class="creator-chip">
+          <span v-for="c in outsideCollaborators" :key="c._id" class="creator-link">
             <img :src="c.avatar || '/images/default_avatar.png'" alt="" @error="onAvatarError">
             <span class="creator-name">{{ c.globalName || c.username }}</span>
             <BotMark v-if="c.isBot" :owner="c.botOwner" />
@@ -80,13 +80,16 @@
           </span>
         </div>
 
-        <div class="mod-badges">
-          <span v-for="g in activeGames" :key="g" class="badge badge-game">{{ getGameLabel(g) }}</span>
-          <span v-for="cat in activeCategories" :key="cat" class="badge badge-category">{{ getCategoryLabel(cat) }}</span>
+        <div class="meta-row mod-taxonomy">
+          <span class="taxonomy-games">{{ activeGames.map(getGameLabel).join(', ') }}</span>
+          <template v-if="activeCategories.length > 0">
+            <span class="meta-sep" aria-hidden="true">/</span>
+            <span class="taxonomy-cats">{{ activeCategories.map(getCategoryLabel).join(', ') }}</span>
+          </template>
         </div>
       </div>
 
-      <div class="mod-hero-actions">
+      <div class="surface-panel mod-counter">
         <button
           v-if="latestVersion"
           type="button"
@@ -97,6 +100,7 @@
           <span>{{ t('mod.details.download') }}</span>
           <span class="download-btn-version">v{{ latestVersion.version }}</span>
         </button>
+
         <button
           v-if="latestBetaVersion"
           type="button"
@@ -104,20 +108,28 @@
           @click="triggerDownloadModal(`/api/mods/${mod.slug}/download?beta=true`)"
         >
           <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 15V3m0 12-4-4m4 4 4-4M2 17l.62 2.48A2 2 0 0 0 4.56 21h14.88a2 2 0 0 0 1.94-1.52L22 17" /></svg>
-          <span>v{{ latestBetaVersion.version }}</span>
-          <span class="badge badge-beta">{{ t('mod.details.beta') }}</span>
+          <span class="num">v{{ latestBetaVersion.version }}</span>
+          <span class="status-pill badge-beta">{{ t('mod.details.beta') }}</span>
         </button>
-        <p v-if="latestVersion?.availablePlatforms?.length" class="download-platforms">
-          {{ latestVersion.availablePlatforms.map(getPlatformLabel).join(', ') }}
-        </p>
+
         <p v-if="!latestVersion && !latestBetaVersion" class="no-downloads">{{ t('mod.details.no_downloads') }}</p>
 
+        <div class="counter-meta">
+          <span class="counter-figure">
+            <strong class="num">{{ mod.downloads.toLocaleString('en-US') }}</strong>
+            <span>{{ t('mod.details.downloads_label') }}</span>
+          </span>
+          <span v-if="latestVersion?.availablePlatforms?.length" class="counter-platforms">
+            {{ latestVersion.availablePlatforms.map(getPlatformLabel).join(', ') }}
+          </span>
+        </div>
+
         <div v-if="isEditable" class="editor-actions">
-          <NuxtLink :to="`/edit/${mod.slug}`" class="btn btn-secondary btn-sm">
+          <NuxtLink :to="`/edit/${mod.slug}`" class="btn btn-ghost btn-sm">
             <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z" /></svg>
             {{ t('mod.details.edit') }}
           </NuxtLink>
-          <a href="#submit-update" class="btn btn-secondary btn-sm">
+          <a href="#submit-update" class="btn btn-ghost btn-sm">
             <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14M5 12h14" /></svg>
             {{ t('mod.details.update') }}
           </a>
@@ -125,34 +137,17 @@
       </div>
     </header>
 
-    <div class="mod-stats">
-      <div class="mod-stat">
-        <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 15V3m0 12-4-4m4 4 4-4M2 17l.62 2.48A2 2 0 0 0 4.56 21h14.88a2 2 0 0 0 1.94-1.52L22 17" /></svg>
-        <strong>{{ mod.downloads.toLocaleString('en-US') }}</strong>
-        <span>{{ t('mod.details.downloads_label') }}</span>
-      </div>
-      <div v-if="latestVersion || latestBetaVersion" class="mod-stat">
-        <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20.59 13.41 13.42 20.58a2 2 0 0 1-2.83 0L2 12V2h10l8.59 8.59a2 2 0 0 1 0 2.82Z" /><path d="M7 7h.01" /></svg>
-        <strong>v{{ (latestVersion || latestBetaVersion)?.version }}</strong>
-        <span>{{ t('mod.details.latest_version') }}</span>
-      </div>
-      <div v-if="latestVersion || latestBetaVersion" class="mod-stat">
-        <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9" /><path d="M12 7v5l3 2" /></svg>
-        <span>{{ t('mod.details.updated') }}</span>
-        <strong>{{ formatDate((latestVersion || latestBetaVersion)?.createdAt || '') }}</strong>
-      </div>
-    </div>
-
     <div class="mod-layout" :class="{ 'has-admin': user?.isAdmin }">
       <div class="mod-main">
         <!-- Description -->
-        <section class="card mod-section">
-          <div class="about-head">
+        <section class="mod-section">
+          <div class="section-head">
             <h2 class="section-title">{{ t('mod.details.about') }}</h2>
-            <div v-if="availableTranslations.length > 0" class="lang-switch" role="tablist">
+            <div v-if="availableTranslations.length > 0" class="segmented" role="tablist">
               <button
                 type="button"
                 role="tab"
+                class="segmented-item"
                 :class="{ active: shownLang === 'default' }"
                 :aria-selected="shownLang === 'default'"
                 @click="descriptionLang = 'default'"
@@ -164,6 +159,7 @@
                 :key="lang.id"
                 type="button"
                 role="tab"
+                class="segmented-item"
                 :class="{ active: shownLang === lang.id }"
                 :aria-selected="shownLang === lang.id"
                 @click="descriptionLang = lang.id"
@@ -177,63 +173,80 @@
         </section>
 
         <!-- Version History -->
-        <section class="card mod-section">
-          <h2 class="section-title">
-            {{ t('mod.details.versions') }}
-            <span v-if="branchVersions.length" class="section-count">{{ branchVersions.length }}</span>
-          </h2>
+        <section class="mod-section">
+          <div class="section-head">
+            <h2 class="section-title">
+              {{ t('mod.details.versions') }}
+              <span v-if="branchVersions.length" class="section-count num">{{ branchVersions.length }}</span>
+            </h2>
+          </div>
+
           <div v-if="mod.branches?.length > 1 || isEditable" class="branch-bar">
-            <div class="branch-tabs" role="tablist">
+            <div class="tab-bar" role="tablist">
               <button
                 v-for="b in mod.branches"
                 :key="b._id"
                 type="button"
                 role="tab"
-                class="branch-tab"
+                class="tab-item"
                 :class="{ active: b._id === selectedBranchId }"
                 :aria-selected="b._id === selectedBranchId"
                 @click="selectBranch(b._id)"
               >
-                {{ b.name }}
-                <span v-if="b.isDefault" class="badge badge-category">{{ t('branch.default') }}</span>
-                <span v-if="b.isBeta" class="badge badge-beta">{{ t('branch.default_beta') }}</span>
+                <span>{{ b.name }}</span>
+                <span v-if="b.isDefault" class="branch-default-note">({{ t('branch.default') }})</span>
+                <span v-if="b.isBeta" class="status-pill badge-beta">{{ t('branch.default_beta') }}</span>
               </button>
-              <button v-if="isEditable" type="button" class="branch-tab branch-add" @click="createBranch">+ {{ t('branch.new') }}</button>
+              <button v-if="isEditable" type="button" class="tab-item branch-add" @click="createBranch">
+                + {{ t('branch.new') }}
+              </button>
             </div>
+
             <div v-if="isEditable && selectedBranch" class="branch-actions">
               <button v-if="!selectedBranch.isDefault" type="button" class="btn btn-ghost btn-sm" @click="updateBranch({ isDefault: true })">{{ t('branch.make_default') }}</button>
               <button v-if="!selectedBranch.isDefault && !selectedBranch.isBeta" type="button" class="btn btn-ghost btn-sm" @click="updateBranch({ isBeta: true })">{{ t('branch.make_beta') }}</button>
               <button v-if="selectedBranch.isBeta" type="button" class="btn btn-ghost btn-sm" @click="updateBranch({ isBeta: false })">{{ t('branch.unset_beta') }}</button>
               <button type="button" class="btn btn-ghost btn-sm" @click="renameBranch">{{ t('branch.rename') }}</button>
-              <button v-if="!selectedBranch.isDefault" type="button" class="btn btn-danger btn-sm" @click="deleteBranch">{{ t('branch.delete') }}</button>
+              <button v-if="!selectedBranch.isDefault" type="button" class="btn btn-danger-outline btn-sm" @click="deleteBranch">{{ t('branch.delete') }}</button>
             </div>
+
             <p v-if="selectedBranch?.description" class="branch-description">{{ selectedBranch.description }}</p>
           </div>
+
           <p v-if="branchVersions.length === 0" class="no-downloads">{{ t('branch.empty') }}</p>
-          <div class="versions-list">
-            <div v-for="(ver, idx) in paginatedVersions" :key="ver._id" class="version-row" :class="{ pending: !ver.isApproved, editing: editingVersionId === ver._id }">
+
+          <div v-else class="rule-list versions-list">
+            <div
+              v-for="(ver, idx) in paginatedVersions"
+              :key="ver._id"
+              class="rule-row rule-row-interactive version-row"
+              :class="{ pending: !ver.isApproved, editing: editingVersionId === ver._id }"
+            >
               <div class="version-head">
                 <div class="version-main">
                   <div class="version-title">
-                    <span class="version-number">v{{ ver.version }}</span>
-                    <span v-if="ver.isBeta" class="badge badge-beta">{{ t('mod.details.beta') }}</span>
-                    <span v-if="!ver.isApproved" class="badge badge-pending">{{ t('mod.details.pending_approval') }}</span>
+                    <span class="version-number num">v{{ ver.version }}</span>
+                    <span v-if="ver.isBeta" class="status-pill badge-beta">{{ t('mod.details.beta') }}</span>
+                    <span v-if="!ver.isApproved" class="status-pill badge-pending">{{ t('mod.details.pending_approval') }}</span>
                   </div>
-                  <div class="version-meta">
-                    <span v-if="ver.gameVersion" v-tooltip="t('mod.details.game_version_label')" class="version-meta-item">
+
+                  <div class="meta-row version-meta">
+                    <span v-if="ver.gameVersion" v-tooltip="t('mod.details.game_version_label')" class="version-meta-item num">
                       <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="6" width="20" height="12" rx="3" /><path d="M6 12h4M8 10v4M15 11h.01M18 13h.01" /></svg>
                       {{ ver.gameVersion }}
                     </span>
-                    <span class="version-meta-item">{{ formatDate(ver.createdAt) }}</span>
+                    <span class="version-meta-item num">{{ formatDate(ver.createdAt) }}</span>
                     <span class="version-meta-item">
                       {{ t('mod.details.submitted_by', { user: 'USER_PLACEHOLDER' }).split('USER_PLACEHOLDER')[0] }}<span class="version-submitter">{{ ver.submittedBy?.globalName || ver.submittedBy?.username || 'Unknown' }}<BotMark v-if="ver.submittedBy?.isBot" :owner="ver.submittedBy?.botOwner" /><VerifiedMark v-if="ver.submittedBy?.isVerifiedDeveloper" v-tooltip="t('mod.details.verified_source')" /></span>{{ t('mod.details.submitted_by', { user: 'USER_PLACEHOLDER' }).split('USER_PLACEHOLDER')[1] }}
                     </span>
-                    <span v-if="ver.availablePlatforms?.length" class="version-platforms">
-                      <span v-for="platform in ver.availablePlatforms" :key="platform" class="badge badge-category platform-badge">{{ getPlatformLabel(platform) }}</span>
-                    </span>
-                    <span v-if="ver.availableLoaders?.length" class="version-platforms">
-                      <span v-for="loader in ver.availableLoaders" :key="loader" class="badge badge-game platform-badge">{{ loaderLabel(loader) }}</span>
-                    </span>
+                    <template v-if="ver.availablePlatforms?.length">
+                      <span class="meta-sep" aria-hidden="true">&middot;</span>
+                      <span class="version-meta-text">{{ ver.availablePlatforms.map(getPlatformLabel).join(', ') }}</span>
+                    </template>
+                    <template v-if="ver.availableLoaders?.length">
+                      <span class="meta-sep" aria-hidden="true">&middot;</span>
+                      <span class="version-meta-loader">{{ ver.availableLoaders.map(loaderLabel).join(', ') }}</span>
+                    </template>
                   </div>
                 </div>
 
@@ -241,7 +254,7 @@
                   <button
                     v-if="isEditable"
                     type="button"
-                    class="btn btn-secondary btn-sm"
+                    class="btn btn-ghost btn-sm"
                     @click="startEditVersion(ver)"
                   >
                     <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9" /><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z" /></svg>
@@ -250,7 +263,7 @@
                   <button
                     v-if="!ver.isApproved && isEditable"
                     type="button"
-                    class="btn btn-danger btn-sm"
+                    class="btn btn-danger-outline btn-sm"
                     @click="deleteVersion(ver._id)"
                   >
                     {{ t('mod.details.delete_version') }}
@@ -279,14 +292,14 @@
                 </button>
               </div>
 
-              <div v-if="!ver.isApproved && ver.rejectionReason" class="callout callout-danger callout-sm">
+              <div v-if="!ver.isApproved && ver.rejectionReason" class="callout callout-danger">
                 <span><strong>{{ t('mod.details.rejection_reason_label') || 'Rejection Reason:' }}</strong> {{ ver.rejectionReason }}</span>
               </div>
 
               <details v-if="ver.changelog" class="version-changelog" :open="versionPage === 1 && idx === 0">
                 <summary>{{ t('mod.details.changelog') }}</summary>
                 <!-- eslint-disable-next-line vue/no-v-html -->
-                <div class="markdown-body" v-html="renderChangelog(ver.changelog)" />
+                <div class="markdown-body changelog-body" v-html="renderChangelog(ver.changelog)" />
               </details>
             </div>
           </div>
@@ -294,6 +307,7 @@
           <!-- Versions Pagination -->
           <div v-if="totalVersionPages > 1" class="pagination-container">
             <button
+              type="button"
               class="pagination-btn"
               :disabled="versionPage === 1"
               @click="changeVersionPage(versionPage - 1)"
@@ -304,6 +318,7 @@
               <button
                 v-for="p in visibleVersionPages"
                 :key="p"
+                type="button"
                 class="pagination-page-btn"
                 :class="{ active: p === versionPage }"
                 @click="changeVersionPage(p)"
@@ -312,6 +327,7 @@
               </button>
             </div>
             <button
+              type="button"
               class="pagination-btn"
               :disabled="versionPage === totalVersionPages"
               @click="changeVersionPage(versionPage + 1)"
@@ -322,8 +338,8 @@
         </section>
 
         <!-- Submit Update (Author / Collab only) -->
-        <section v-if="isEditable" id="submit-update" class="card mod-section">
-          <div class="update-head">
+        <section v-if="isEditable" id="submit-update" class="mod-section">
+          <div class="section-head">
             <h2 class="section-title">
               {{ editingVersion ? t('update.edit_title', { version: editingVersion.version }) : t('update.title') }}
             </h2>
@@ -331,7 +347,8 @@
               {{ t('update.cancel_edit') }}
             </button>
           </div>
-          <div v-if="editingVersion && editingVersion.isApproved && !(user?.isVerifiedDeveloper || user?.isAdmin)" class="callout callout-warning callout-sm">
+
+          <div v-if="editingVersion && editingVersion.isApproved && !(user?.isVerifiedDeveloper || user?.isAdmin)" class="callout callout-warning form-message">
             {{ t('update.edit_review_notice') }}
           </div>
 
@@ -374,10 +391,10 @@
               />
             </div>
 
-            <div v-if="formError" class="callout callout-danger callout-sm form-message">
+            <div v-if="formError" class="callout callout-danger form-message">
               {{ formError }}
             </div>
-            <div v-if="formSuccess" class="callout callout-success callout-sm form-message">
+            <div v-if="formSuccess" class="callout callout-success form-message">
               {{ formSuccess }}
             </div>
 
@@ -390,8 +407,8 @@
       </div>
 
       <!-- Admin Controls Panel (Only Admins) -->
-      <section v-if="user?.isAdmin" class="card side-card admin-card">
-        <h3 class="side-title">
+      <section v-if="user?.isAdmin" class="admin-panel">
+        <h3 class="rail-title admin-title">
           <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10Z" /></svg>
           {{ t('admin.controls') }}
         </h3>
@@ -408,46 +425,52 @@
           <button v-if="!mod.isApproved" type="button" class="btn btn-sm btn-success" @click="adminApprove">
             {{ t('admin.approve_mod') }}
           </button>
-          <button v-if="!mod.isApproved" type="button" class="btn btn-sm btn-danger" @click="adminReject">
+          <button v-if="!mod.isApproved" type="button" class="btn btn-sm btn-danger-outline" @click="adminReject">
             {{ t('admin.reject_mod') }}
           </button>
-          <button v-if="mod.isApproved" type="button" class="btn btn-sm btn-danger" @click="adminUnapprove">
+          <button v-if="mod.isApproved" type="button" class="btn btn-sm btn-danger-outline" @click="adminUnapprove">
             {{ t('admin.unapprove_mod') }}
           </button>
-          <button type="button" class="btn btn-sm btn-danger-solid" @click="adminDelete">
+          <button type="button" class="btn btn-sm btn-danger" @click="adminDelete">
             {{ t('admin.delete_mod') }}
           </button>
         </div>
       </section>
 
-      <!-- Sidebar -->
+      <!-- Editorial Metadata Rail -->
       <aside class="mod-sidebar">
-        <section class="card side-card">
-          <h3 class="side-title">{{ t('mod.details.info') }}</h3>
+        <section class="rail-section">
+          <h3 class="rail-title">{{ t('mod.details.info') }}</h3>
           <dl class="info-list">
             <div class="info-row">
               <dt>{{ t('mod.details.game') }}</dt>
               <dd>{{ activeGames.map(getGameLabel).join(', ') }}</dd>
             </div>
-            <div class="info-row">
+            <div v-if="activeCategories.length > 0" class="info-row">
               <dt>{{ t('mod.details.categories') }}</dt>
-              <dd class="info-badges">
-                <span v-for="cat in activeCategories" :key="cat" class="badge badge-category">{{ getCategoryLabel(cat) }}</span>
-              </dd>
+              <dd>{{ activeCategories.map(getCategoryLabel).join(', ') }}</dd>
             </div>
             <div class="info-row">
               <dt>{{ t('mod.details.downloads_label') }}</dt>
-              <dd>{{ mod.downloads.toLocaleString('en-US') }}</dd>
+              <dd class="num">{{ mod.downloads.toLocaleString('en-US') }}</dd>
+            </div>
+            <div v-if="latestVersion || latestBetaVersion" class="info-row">
+              <dt>{{ t('mod.details.latest_version') }}</dt>
+              <dd class="num">v{{ (latestVersion || latestBetaVersion)?.version }}</dd>
+            </div>
+            <div v-if="latestVersion || latestBetaVersion" class="info-row">
+              <dt>{{ t('mod.details.updated') }}</dt>
+              <dd class="num">{{ formatDate((latestVersion || latestBetaVersion)?.createdAt || '') }}</dd>
             </div>
             <div v-if="latestVersion?.gameVersion" class="info-row">
               <dt>{{ t('mod.details.game_version_label') }}</dt>
-              <dd>{{ latestVersion.gameVersion }}</dd>
+              <dd class="num">{{ latestVersion.gameVersion }}</dd>
             </div>
           </dl>
         </section>
 
-        <section v-if="(activeSourceUrl && sourceInfo) || (activeCommunityUrl && communityInfo)" class="card side-card">
-          <h3 class="side-title">{{ t('mod.details.links') }}</h3>
+        <section v-if="(activeSourceUrl && sourceInfo) || (activeCommunityUrl && communityInfo)" class="rail-section">
+          <h3 class="rail-title">{{ t('mod.details.links') }}</h3>
           <div class="link-list">
             <!-- Source Code Link -->
             <a
@@ -500,8 +523,8 @@
           </div>
         </section>
 
-        <section v-if="loadedDependencies && loadedDependencies.length > 0" class="card side-card">
-          <h3 class="side-title">{{ t('mod.details.dependencies') }}</h3>
+        <section v-if="loadedDependencies && loadedDependencies.length > 0" class="rail-section">
+          <h3 class="rail-title">{{ t('mod.details.dependencies') }}</h3>
           <div class="dep-list">
             <NuxtLink v-for="dep in loadedDependencies" :key="dep._id" :to="`/mods/${dep.slug}`" class="dep-item">
               <span class="dep-logo">
@@ -516,8 +539,8 @@
           </div>
         </section>
 
-        <section class="card side-card">
-          <h3 class="side-title">{{ t('mod.details.creators') }}</h3>
+        <section class="rail-section">
+          <h3 class="rail-title">{{ t('mod.details.creators') }}</h3>
           <div class="creator-list">
             <NuxtLink v-if="mod.organization" :to="`/orgs/${mod.organization.slug}`" class="creator-item creator-org">
               <OrgAvatar :name="mod.organization.name" :logo="mod.organization.logo" />
@@ -609,7 +632,6 @@
 <script setup lang="ts">
 import { ref, computed, nextTick, onMounted, watch } from 'vue'
 import { useRoute, useI18n, navigateTo, useFetch, useSeoMeta, useCookie } from '#imports'
-import { UIDropdown, UIToggle } from 'overlayer-ui'
 import { useAuth } from '../../composables/useAuth'
 import { renderSafeMarkdown } from '../../utils/markdown'
 import { SITE_LOCALES } from '../../utils/locales'
@@ -851,11 +873,11 @@ const visibleVersionPages = computed(() => {
   const maxVisible = 5
   let start = Math.max(1, versionPage.value - Math.floor(maxVisible / 2))
   const end = Math.min(totalVersionPages.value, start + maxVisible - 1)
-  
+
   if (end - start + 1 < maxVisible) {
     start = Math.max(1, end - maxVisible + 1)
   }
-  
+
   for (let i = start; i <= end; i++) {
     range.push(i)
   }
@@ -867,7 +889,6 @@ watch(totalVersionPages, (newTotal) => {
     versionPage.value = Math.max(1, newTotal)
   }
 })
-
 
 // SEO Metadata
 useSeoMeta({
@@ -1031,8 +1052,6 @@ const communityInfo = computed(() => {
   return { name: t('mod.details.community'), type: 'community' }
 })
 
-
-
 const getFallbackGradientStyle = (name: string) => {
   let hash = 0
   for (let i = 0; i < name.length; i++) {
@@ -1041,7 +1060,7 @@ const getFallbackGradientStyle = (name: string) => {
 
   const h1 = Math.abs(hash) % 360
   return {
-    backgroundColor: `oklch(45% 0.1 ${h1})`
+    backgroundColor: `oklch(42% 0.1 ${h1})`
   }
 }
 
@@ -1150,8 +1169,6 @@ const formatDate = (dateStr: string) => {
   })
 }
 
-// Download click handler
-
 // Delete version submission helper
 const deleteVersion = async (versionId: string | undefined) => {
   if (!versionId) return
@@ -1211,7 +1228,6 @@ const submitUpdate = async () => {
       fetchModDetails()
       formSuccess.value = ''
     }, 1500)
-
   } catch (err: unknown) {
     console.error('Failed to submit version update:', err)
     const error = err as { data?: { statusMessage?: string } }
@@ -1236,7 +1252,7 @@ const adminApprove = async () => {
 
 const adminReject = async () => {
   const reason = prompt(t('admin.reject_reason_prompt') || 'Please enter the rejection reason:')
-  if (reason === null) return // Canceled
+  if (reason === null) return
   try {
     await $fetch('/api/admin/reject-mod', {
       method: 'POST',
@@ -1296,49 +1312,49 @@ onMounted(() => {
 </script>
 
 <style scoped>
-h1, h2, h3, .page-title, .section-title, .empty-title {
-  overflow-wrap: break-word;
-  min-width: 0;
+.num {
+  font-variant-numeric: tabular-nums;
 }
 
 .detail-loading-state {
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 12px;
-  padding: 80px 0;
+  gap: var(--space-sm);
+  padding: var(--space-3xl) 0;
   color: var(--text-secondary);
+  font-size: var(--text-body);
 }
 
 .mod-page {
   display: flex;
   flex-direction: column;
-  gap: 20px;
+  gap: var(--space-lg);
 }
 
-/* NeoUMM banner: full-bleed under the site header, colours from neoumm.modlist.org */
+/* NeoUMM banner: contained card banner with neoumm.modlist.org colours */
 .neoumm-banner {
   position: relative;
   overflow: hidden;
   display: flex;
   justify-content: center;
   align-items: center;
-  min-height: 220px;
-  margin: calc(-1 * var(--space-xl)) calc(50% - 50vw) 0;
-  padding: 32px 64px;
+  min-height: 200px;
+  padding: var(--space-xl) var(--space-2xl);
+  border-radius: var(--radius-lg);
   background:
     radial-gradient(420px 240px at 14% 55%, rgb(124 214 160 / 0.13), transparent 70%),
     radial-gradient(circle, rgb(46 46 53) 1.5px, transparent 1.6px) center / 28px 28px,
     oklch(20.1% 0.005 286);
-  border-bottom: 1px solid oklch(29.1% 0.009 286);
+  border: var(--rule-hair) solid oklch(29.1% 0.009 286);
 }
 
 .neoumm-banner-logo {
   position: absolute;
-  left: max(24px, 9%);
+  left: max(24px, 7%);
   top: 50%;
-  width: 104px;
-  height: 104px;
+  width: 96px;
+  height: 96px;
   transform: translateY(-50%) rotate(-10deg);
   filter: drop-shadow(0 0 28px rgb(124 214 160 / 0.35));
 }
@@ -1346,12 +1362,12 @@ h1, h2, h3, .page-title, .section-title, .empty-title {
 .neoumm-banner-shot {
   position: absolute;
   right: max(16px, 4%);
-  top: 40px;
-  width: 300px;
+  top: 36px;
+  width: 280px;
   height: auto;
-  border: 1px solid oklch(38% 0.012 286);
-  border-radius: 10px;
-  box-shadow: 0 24px 48px rgb(0 0 0 / 0.45);
+  border: var(--rule-hair) solid oklch(38% 0.012 286);
+  border-radius: var(--radius-card);
+  box-shadow: var(--shadow-pop);
   transform: rotate(-6deg);
 }
 
@@ -1360,33 +1376,32 @@ h1, h2, h3, .page-title, .section-title, .empty-title {
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 18px;
-  max-width: 540px;
+  gap: var(--space-md);
+  max-width: 520px;
   text-align: center;
 }
 
 .neoumm-banner-title {
   margin: 0;
   color: oklch(97.3% 0.005 286);
-  font-size: 24px;
-  font-weight: 600;
-  line-height: 1.35;
+  font-size: var(--text-heading);
+  font-weight: 700;
+  line-height: 1.3;
   word-break: keep-all;
-  text-shadow: 0 2px 12px rgb(0 0 0 / 0.5);
 }
 
 .neoumm-banner-cta {
   display: inline-flex;
   align-items: center;
-  min-height: 44px;
-  padding: 0 24px;
-  border-radius: 6px;
+  min-height: 40px;
+  padding: 0 var(--space-lg);
+  border-radius: var(--radius-sm);
   background: oklch(80.5% 0.117 156);
   color: oklch(18.6% 0.015 163);
-  font-size: 15px;
-  font-weight: 600;
+  font-size: var(--text-sm);
+  font-weight: 700;
   text-decoration: none;
-  transition: background-color var(--dur-micro);
+  transition: background-color var(--dur-fast) var(--ease-out);
 }
 
 .neoumm-banner-cta:hover {
@@ -1395,17 +1410,18 @@ h1, h2, h3, .page-title, .section-title, .empty-title {
 
 .neoumm-banner-close {
   position: absolute;
-  top: 12px;
-  right: 12px;
+  top: var(--space-sm);
+  right: var(--space-sm);
   display: grid;
   place-items: center;
-  width: 32px;
-  height: 32px;
+  width: 34px;
+  height: 34px;
   border: 0;
-  border-radius: 6px;
+  border-radius: var(--radius-sm);
   background: transparent;
   color: oklch(72% 0.012 286);
   cursor: pointer;
+  transition: background-color var(--dur-fast) var(--ease-out), color var(--dur-fast) var(--ease-out);
 }
 
 .neoumm-banner-close:hover {
@@ -1418,76 +1434,17 @@ h1, h2, h3, .page-title, .section-title, .empty-title {
   height: 18px;
 }
 
-@media (max-width: 1180px) {
-  .neoumm-banner-shot {
-    display: none;
-  }
-}
-
-@media (max-width: 760px) {
-  .neoumm-banner {
-    min-height: 0;
-    padding: 40px 24px 32px;
-  }
-
-  .neoumm-banner-logo {
-    display: none;
-  }
-
-  .neoumm-banner-title {
-    font-size: 18px;
-  }
-}
-
-/* Callouts */
-.callout {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  padding: 12px 16px;
-  border-radius: var(--radius);
-  border: 1px solid var(--border);
-  background: var(--surface);
-  color: var(--text-secondary);
-  font-size: 14px;
-  line-height: 1.5;
-}
-
-.callout > svg {
+/* Callout icons */
+.callout-icon {
   width: 18px;
   height: 18px;
   flex-shrink: 0;
 }
 
-.callout-sm {
-  padding: 8px 12px;
-  font-size: 13px;
-  border-radius: var(--radius-sm);
-}
-
-.callout-danger {
-  background: var(--danger-soft);
-  border-color: var(--color-danger-line);
-  color: var(--danger);
-}
-
-.callout-warning {
-  background: var(--warning-soft);
-  border-color: var(--color-warning-line);
-  color: var(--warning);
-}
-
-.callout-success {
-  background: var(--success-soft);
-  border-color: var(--color-success-line);
-  color: var(--success);
-}
-
-.callout-info {
-  background: var(--accent-soft);
-  border-color: var(--accent-border);
-  color: var(--accent);
-}
+.callout-danger .callout-icon { color: var(--danger); }
+.callout-warning .callout-icon { color: var(--warning); }
+.callout-info .callout-icon { color: var(--accent); }
+.callout-success .callout-icon { color: var(--success); }
 
 .pending-edit-callout {
   flex-wrap: wrap;
@@ -1499,27 +1456,27 @@ h1, h2, h3, .page-title, .section-title, .empty-title {
 }
 
 .preview-toggle {
-  width: 180px;
   flex-shrink: 0;
 }
 
-/* Header */
-/* Hero: Counter posture, the download box is the action */
-.mod-hero {
+/* Editorial Counter Header */
+.mod-header {
   display: grid;
-  grid-template-columns: 112px minmax(0, 1fr) minmax(280px, 360px);
+  grid-template-columns: 96px minmax(0, 1fr) minmax(272px, 340px);
   align-items: start;
   gap: var(--space-lg) var(--space-xl);
-  padding: var(--space-lg) 0 var(--space-xl);
+  padding: var(--space-sm) 0 var(--space-xl);
+  border-bottom: var(--rule-hair) solid var(--border);
 }
 
 .mod-logo {
-  width: 112px;
-  height: 112px;
+  width: 96px;
+  height: 96px;
   flex-shrink: 0;
-  border-radius: 24px;
+  border-radius: var(--radius-card);
   overflow: hidden;
   background: var(--surface-2);
+  border: var(--rule-hair) solid var(--border);
 }
 
 .mod-logo img,
@@ -1537,16 +1494,16 @@ h1, h2, h3, .page-title, .section-title, .empty-title {
   display: flex;
   align-items: center;
   justify-content: center;
-  font-size: var(--text-3xl);
+  font-size: var(--text-page-head);
   font-weight: 800;
   color: var(--text);
 }
 
-.mod-hero-info {
+.mod-identity {
   min-width: 0;
   display: flex;
   flex-direction: column;
-  gap: var(--space-md);
+  gap: var(--space-sm);
 }
 
 .mod-title-row {
@@ -1558,30 +1515,30 @@ h1, h2, h3, .page-title, .section-title, .empty-title {
 
 .mod-title {
   margin: 0;
-  max-width: 18ch;
   font-size: var(--text-page-head);
   font-weight: 800;
-  letter-spacing: -0.035em;
-  line-height: 1;
+  letter-spacing: var(--tracking-display);
+  line-height: 1.06;
   overflow-wrap: break-word;
   min-width: 0;
 }
 
 .mod-summary {
   margin: 0;
-  max-width: 52ch;
+  max-width: 65ch;
   color: var(--text-secondary);
-  font-size: var(--text-lead);
-  line-height: 1.45;
+  font-size: var(--text-body);
+  line-height: 1.55;
 }
 
 .mod-creators {
   display: flex;
   flex-wrap: wrap;
+  align-items: center;
   gap: var(--space-xs) var(--space-md);
 }
 
-.creator-chip {
+.creator-link {
   display: inline-flex;
   align-items: center;
   gap: var(--space-xs);
@@ -1590,19 +1547,24 @@ h1, h2, h3, .page-title, .section-title, .empty-title {
   font-weight: 600;
   color: var(--text);
   text-decoration: none;
-  border-radius: var(--radius-sm);
+  border-radius: var(--radius-xs);
 }
 
-a.creator-chip:hover .creator-name {
+a.creator-link:hover .creator-name {
   text-decoration: underline;
+  text-underline-offset: 0.18em;
 }
 
-.creator-chip img {
-  width: 24px;
-  height: 24px;
+.creator-link img {
+  width: 22px;
+  height: 22px;
   border-radius: 50%;
   object-fit: cover;
   flex-shrink: 0;
+}
+
+.creator-link .org-avatar {
+  border-radius: var(--radius-xs);
 }
 
 .creator-name {
@@ -1611,20 +1573,26 @@ a.creator-chip:hover .creator-name {
   white-space: nowrap;
 }
 
-.mod-badges {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--space-2xs);
+.mod-taxonomy {
+  padding-top: var(--space-3xs);
 }
 
-.mod-hero-actions {
+.taxonomy-games {
+  font-weight: 600;
+  color: var(--text-secondary);
+}
+
+.taxonomy-cats {
+  color: var(--text-tertiary);
+}
+
+/* Primary Download Counter Panel */
+.mod-counter {
   min-width: 0;
   display: flex;
   flex-direction: column;
   gap: var(--space-sm);
-  padding: var(--space-lg);
-  background: var(--surface);
-  border-radius: var(--radius-lg);
+  padding: var(--space-md);
 }
 
 .download-btn {
@@ -1632,25 +1600,41 @@ a.creator-chip:hover .creator-name {
 }
 
 .download-btn-version {
-  font-weight: 500;
+  font-weight: 600;
   font-variant-numeric: tabular-nums;
 }
 
-.beta-btn .badge {
+.beta-btn .status-pill {
   height: 20px;
 }
 
-.download-platforms,
-.no-downloads {
-  margin: 0;
+.counter-meta {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
   font-size: var(--text-sm);
   color: var(--text-tertiary);
 }
 
+.counter-figure {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 6px;
+}
+
+.counter-figure strong {
+  color: var(--text);
+  font-weight: 700;
+}
+
+.counter-platforms {
+  color: var(--text-tertiary);
+}
+
 .no-downloads {
-  padding: var(--space-sm);
-  border: var(--rule-hair) dashed var(--border-strong);
-  border-radius: var(--radius);
+  margin: 0;
+  font-size: var(--text-sm);
+  color: var(--text-tertiary);
 }
 
 .editor-actions {
@@ -1658,7 +1642,7 @@ a.creator-chip:hover .creator-name {
   grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
   gap: var(--space-xs);
   padding-top: var(--space-sm);
-  border-top: var(--rule-hair) solid var(--border-strong);
+  border-top: var(--rule-hair) solid var(--border);
 }
 
 .editor-actions .btn {
@@ -1666,49 +1650,10 @@ a.creator-chip:hover .creator-name {
   padding: 0 var(--space-xs);
 }
 
-/* Figures: the mod's own numbers, parted by vertical hairlines */
-.mod-stats {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, max-content));
-  padding: var(--space-lg) 0;
-  border-top: var(--rule-hair) solid var(--border);
-  border-bottom: var(--rule-hair) solid var(--border);
-}
-
-.mod-stat {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-2xs);
-  padding: 0 var(--space-xl);
-  border-left: var(--rule-hair) solid var(--border);
-  font-size: var(--text-sm);
-  color: var(--text-secondary);
-}
-
-.mod-stat:first-child {
-  padding-left: 0;
-  border-left: none;
-}
-
-.mod-stat svg {
-  display: none;
-}
-
-.mod-stat strong {
-  order: -1;
-  color: var(--text);
-  font-size: var(--text-2xl);
-  font-weight: 800;
-  letter-spacing: -0.02em;
-  line-height: 1.1;
-  white-space: nowrap;
-  font-variant-numeric: tabular-nums;
-}
-
-/* Two-column layout */
+/* Two-column editorial layout */
 .mod-layout {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) 320px;
+  grid-template-columns: minmax(0, 1fr) 300px;
   grid-template-areas: "main side";
   gap: var(--space-2xl);
   align-items: start;
@@ -1729,105 +1674,121 @@ a.creator-chip:hover .creator-name {
   gap: var(--space-2xl);
 }
 
-/* Main sections sit on the page, not in boxes */
-.mod-main > .card.mod-section {
-  background: none;
-  padding: 0;
-  border-radius: 0;
+.mod-section {
+  min-width: 0;
 }
 
-.mod-main > .card.mod-section + .card.mod-section {
+.mod-section + .mod-section {
   padding-top: var(--space-2xl);
   border-top: var(--rule-hair) solid var(--border);
 }
 
-.admin-card {
-  grid-area: admin;
-}
-
-.mod-sidebar {
-  grid-area: side;
-  min-width: 0;
+.section-head {
   display: flex;
-  flex-direction: column;
-  gap: var(--space-md);
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-sm);
+  flex-wrap: wrap;
+  margin-bottom: var(--space-lg);
 }
 
 .section-title {
-  display: flex;
+  display: inline-flex;
   align-items: baseline;
   gap: var(--space-xs);
-  margin: 0 0 var(--space-lg);
-  max-width: none;
-  font-size: var(--text-2xl);
-  font-weight: 800;
-  letter-spacing: -0.025em;
+  margin: 0;
+  font-size: var(--text-heading);
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  color: var(--text);
 }
 
 .section-count {
-  font-variant-numeric: tabular-nums;
+  font-size: var(--text-sm);
+  font-weight: 600;
+  color: var(--text-tertiary);
 }
 
-/* Versions */
-.versions-list {
+/* Branches */
+.branch-bar {
   display: flex;
   flex-direction: column;
-  border-top: var(--rule-hair) solid var(--border);
+  gap: var(--space-sm);
+  margin-bottom: var(--space-md);
 }
 
+.branch-default-note {
+  font-weight: 400;
+  color: var(--text-tertiary);
+}
+
+.branch-add {
+  color: var(--accent);
+}
+
+.branch-add:hover {
+  color: var(--accent-hover);
+}
+
+.branch-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-xs);
+}
+
+.branch-description {
+  margin: 0;
+  font-size: var(--text-sm);
+  color: var(--text-secondary);
+  max-width: 65ch;
+}
+
+/* Versions list */
 .version-row {
   display: flex;
   flex-direction: column;
-  gap: 12px;
-  padding: 16px 16px;
-  border-top: 1px solid var(--border);
-}
-
-.version-row:first-child {
-  border-top: none;
-}
-
-.version-row:hover {
-  background: var(--surface-hover);
+  gap: var(--space-sm);
+  padding: var(--space-md) var(--space-sm);
 }
 
 .version-row.pending {
   background: var(--danger-soft);
 }
 
+.version-row.editing {
+  box-shadow: var(--outline);
+  border-radius: var(--radius-sm);
+}
+
 .version-head {
   display: flex;
-  align-items: center;
+  align-items: flex-start;
   justify-content: space-between;
-  gap: 16px;
+  gap: var(--space-md);
 }
 
 .version-main {
   min-width: 0;
   display: flex;
   flex-direction: column;
-  gap: 8px;
+  gap: 6px;
 }
 
 .version-title {
   display: flex;
   align-items: center;
   flex-wrap: wrap;
-  gap: 8px;
+  gap: var(--space-xs);
 }
 
 .version-number {
-  font-size: 15px;
+  font-size: var(--text-body);
   font-weight: 700;
-  font-variant-numeric: tabular-nums;
+  color: var(--text);
 }
 
 .version-meta {
-  display: flex;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: 4px 16px;
-  font-size: 13px;
+  gap: 4px 10px;
   color: var(--text-tertiary);
 }
 
@@ -1840,6 +1801,7 @@ a.creator-chip:hover .creator-name {
 .version-meta-item svg {
   width: 14px;
   height: 14px;
+  flex-shrink: 0;
 }
 
 .version-submitter {
@@ -1850,33 +1812,69 @@ a.creator-chip:hover .creator-name {
   font-weight: 600;
 }
 
-.platform-badge {
-  height: 20px;
-  font-size: 11px;
+.version-meta-text {
+  color: var(--text-secondary);
 }
 
-.version-platforms {
-  display: inline-flex;
-  flex-wrap: wrap;
-  gap: 4px;
+.version-meta-loader {
+  font-weight: 600;
+  color: var(--text-secondary);
 }
 
 .version-actions {
   display: flex;
-  gap: 8px;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--space-xs);
+  flex-shrink: 0;
+}
+
+.version-file-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-xs);
+}
+
+.version-file {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 32px;
+  padding: 0 var(--space-sm);
+  border: var(--rule-hair) solid var(--border-strong);
+  border-radius: var(--radius-sm);
+  background: var(--surface);
+  color: var(--text-secondary);
+  font: inherit;
+  font-size: var(--text-sm);
+  font-weight: 500;
+  cursor: pointer;
+  transition: color var(--dur-fast) var(--ease-out), border-color var(--dur-fast) var(--ease-out), background-color var(--dur-fast) var(--ease-out);
+}
+
+.version-file:hover {
+  color: var(--text);
+  border-color: var(--color-field-edge);
+  background: var(--surface-hover);
+}
+
+.version-file svg {
+  width: 14px;
+  height: 14px;
   flex-shrink: 0;
 }
 
 .version-changelog summary {
   display: inline-flex;
   align-items: center;
-  gap: 8px;
-  font-size: 13px;
+  gap: var(--space-xs);
+  font-size: var(--text-sm);
   font-weight: 600;
   color: var(--text-secondary);
   cursor: pointer;
   list-style: none;
   user-select: none;
+  transition: color var(--dur-fast) var(--ease-out);
 }
 
 .version-changelog summary::-webkit-details-marker {
@@ -1890,7 +1888,7 @@ a.creator-chip:hover .creator-name {
   border-right: 1.5px solid currentColor;
   border-bottom: 1.5px solid currentColor;
   transform: rotate(-45deg);
-  transition: transform 0.15s ease;
+  transition: transform var(--dur-fast) var(--ease-out);
 }
 
 .version-changelog[open] summary::before {
@@ -1901,96 +1899,21 @@ a.creator-chip:hover .creator-name {
   color: var(--text);
 }
 
-.version-changelog .markdown-body {
-  margin-top: 12px;
-  padding: 12px 16px;
-  background: var(--bg-elev);
-  border: 1px solid var(--border);
-  border-radius: var(--radius-sm);
-  font-size: 14px;
-  line-height: 1.65;
+.changelog-body {
+  margin-top: var(--space-sm);
+  padding: var(--space-xs) 0 var(--space-xs) var(--space-md);
+  border-left: 2px solid var(--border-strong);
   color: var(--text-secondary);
-}
-
-.version-changelog .markdown-body > :deep(:first-child) {
-  margin-top: 0;
-}
-
-.version-changelog .markdown-body > :deep(:last-child) {
-  margin-bottom: 0;
-}
-
-.mod-section > .markdown-body > :deep(:first-child) {
-  margin-top: 0;
-}
-
-.markdown-body :deep(img) {
-  height: auto;
 }
 
 /* Update form */
-.about-head {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  flex-wrap: wrap;
-}
-
-.lang-switch {
-  display: flex;
-  gap: 4px;
-  padding: 4px;
-  background: var(--bg-elev);
-  border-radius: var(--radius-sm);
-}
-
-.lang-switch button {
-  height: 28px;
-  padding: 0 12px;
-  border: none;
-  border-radius: 6px;
-  background: transparent;
-  color: var(--text-secondary);
-  font: inherit;
-  font-size: 13px;
-  cursor: pointer;
-  transition: background-color 0.12s ease-out, color 0.12s ease-out, box-shadow 0.1s ease-out;
-}
-
-.lang-switch button:hover {
-  color: var(--text);
-  box-shadow: var(--outline);
-}
-
-.lang-switch button.active {
-  background: var(--ol-control);
-  color: var(--text);
-}
-
-.update-head {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-}
-
-.version-row.editing {
-  box-shadow: var(--outline);
-}
-
 .update-form {
   display: flex;
   flex-direction: column;
 }
 
-.beta-toggle {
-  width: 240px;
-  max-width: 100%;
-}
-
 .form-message {
-  margin-bottom: 16px;
+  margin-bottom: var(--space-md);
 }
 
 .submit-update-btn {
@@ -2003,39 +1926,88 @@ a.creator-chip:hover .creator-name {
   border-width: 2px;
 }
 
-/* Sidebar cards */
-.side-card {
-  padding: 16px;
+/* Admin panel: distinct semantic surface */
+.admin-panel {
+  grid-area: admin;
+  padding: var(--space-md);
+  border-radius: var(--radius-sm);
+  background: var(--danger-soft);
+  border: var(--rule-hair) solid var(--danger-border);
+  border-left-width: 3px;
+  border-left-color: var(--danger);
 }
 
-.side-title {
+.admin-title {
+  color: var(--danger);
+}
+
+.admin-buttons {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-xs);
+}
+
+.btn-success {
+  background: var(--success-soft);
+  border-color: var(--success-border);
+  color: var(--success);
+}
+
+.btn-success:hover:not(:disabled) {
+  background: var(--success);
+  border-color: var(--success);
+  color: var(--accent-ink);
+}
+
+/* Editorial Metadata Rail: clean hairline sections, zero nested card cages */
+.mod-sidebar {
+  grid-area: side;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-lg);
+}
+
+.rail-section {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-sm);
+}
+
+.rail-section + .rail-section {
+  padding-top: var(--space-lg);
+  border-top: var(--rule-hair) solid var(--border);
+}
+
+.rail-title {
   display: flex;
   align-items: center;
-  gap: 8px;
-  margin: 0 0 12px;
-  font-size: 14px;
+  gap: var(--space-xs);
+  margin: 0;
+  font-size: var(--text-sm);
   font-weight: 700;
   color: var(--text);
 }
 
-.side-title svg {
+.rail-title svg {
   width: 16px;
   height: 16px;
+  flex-shrink: 0;
 }
 
 .info-list {
   margin: 0;
   display: flex;
   flex-direction: column;
-  gap: 12px;
+  gap: var(--space-sm);
 }
 
 .info-row {
   display: flex;
   justify-content: space-between;
   align-items: baseline;
-  gap: 12px;
-  font-size: 14px;
+  gap: var(--space-sm);
+  font-size: var(--text-sm);
 }
 
 .info-row dt {
@@ -2047,42 +2019,36 @@ a.creator-chip:hover .creator-name {
   margin: 0;
   text-align: right;
   font-weight: 600;
+  color: var(--text);
   min-width: 0;
-}
-
-.info-badges {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: flex-end;
-  gap: 4px;
+  overflow-wrap: break-word;
 }
 
 .link-list,
-.dep-list,
-.creator-list {
+.dep-list {
   display: flex;
   flex-direction: column;
-  gap: 4px;
+  gap: 2px;
 }
 
 .side-link,
 .dep-item {
   display: flex;
   align-items: center;
-  gap: 12px;
-  padding: 8px 12px;
-  margin: 0 -12px;
+  gap: var(--space-sm);
+  padding: var(--space-xs) var(--space-sm);
+  margin: 0 calc(-1 * var(--space-sm));
   border-radius: var(--radius-sm);
   color: var(--text);
   text-decoration: none;
-  font-size: 14px;
+  font-size: var(--text-sm);
   font-weight: 500;
-  transition: background-color 0.15s ease;
+  transition: background-color var(--dur-fast) var(--ease-out), color var(--dur-fast) var(--ease-out);
 }
 
 .side-link:hover,
 .dep-item:hover {
-  background: var(--surface-2);
+  background: var(--surface-hover);
 }
 
 .side-link-icon {
@@ -2101,6 +2067,7 @@ a.creator-chip:hover .creator-name {
   height: 14px;
   margin-left: auto;
   color: var(--text-tertiary);
+  flex-shrink: 0;
 }
 
 .dep-logo {
@@ -2110,7 +2077,7 @@ a.creator-chip:hover .creator-name {
   border-radius: var(--radius-sm);
   overflow: hidden;
   background: var(--surface-2);
-  border: 1px solid var(--border);
+  border: var(--rule-hair) solid var(--border);
 }
 
 .dep-logo img,
@@ -2128,7 +2095,7 @@ a.creator-chip:hover .creator-name {
   display: flex;
   align-items: center;
   justify-content: center;
-  font-size: 14px;
+  font-size: var(--text-sm);
   font-weight: 800;
   color: var(--text);
 }
@@ -2148,21 +2115,24 @@ a.creator-chip:hover .creator-name {
 
 .dep-name {
   font-weight: 600;
+  color: var(--text);
 }
 
 .dep-summary {
-  font-size: 12px;
+  font-size: var(--text-sm);
   color: var(--text-tertiary);
 }
 
 .creator-list {
-  gap: 12px;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-sm);
 }
 
 .creator-item {
   display: flex;
   align-items: center;
-  gap: 12px;
+  gap: var(--space-sm);
   min-width: 0;
 }
 
@@ -2174,6 +2144,20 @@ a.creator-chip:hover .creator-name {
   flex-shrink: 0;
 }
 
+.creator-item .org-avatar {
+  border-radius: var(--radius-sm);
+}
+
+.creator-org {
+  text-decoration: none;
+  color: inherit;
+}
+
+.creator-org:hover .creator-item-name {
+  text-decoration: underline;
+  text-underline-offset: 0.18em;
+}
+
 .creator-text {
   min-width: 0;
   display: flex;
@@ -2183,77 +2167,44 @@ a.creator-chip:hover .creator-name {
 .creator-item-name {
   display: inline-flex;
   align-items: center;
-  gap: 8px;
-  font-size: 14px;
+  gap: 6px;
+  font-size: var(--text-sm);
   font-weight: 600;
-}
-
-.creator-role {
-  font-size: 12px;
-  color: var(--text-tertiary);
-}
-
-/* Admin controls */
-.admin-card {
-  border-color: var(--color-danger-line);
-}
-
-.admin-card .side-title {
-  color: var(--danger);
-}
-
-.admin-buttons {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-}
-
-.btn-success {
-  background: var(--success-soft);
-  border-color: var(--color-success-line);
-  color: var(--success);
-}
-
-.btn-success:hover:not(:disabled) {
-  background: var(--success);
-  color: var(--color-accent-ink);
-}
-
-.btn-danger-solid {
-  background: var(--danger);
   color: var(--text);
 }
 
-.btn-danger-solid:hover:not(:disabled) {
-  background: var(--danger-hover);
+.creator-role {
+  font-size: var(--text-sm);
+  color: var(--text-tertiary);
 }
 
 /* Not found */
 .detail-not-found-state {
   max-width: 520px;
   width: 100%;
-  margin: 40px auto;
+  margin: var(--space-xl) auto;
 }
 
 .detail-not-found-state h2 {
   margin: 0;
-  font-size: 20px;
+  font-size: var(--text-heading);
   color: var(--text);
 }
 
 .detail-not-found-state p {
   margin: 0;
+  font-size: var(--text-body);
 }
 
 /* App recommendation modal */
 .modal-overlay {
   position: fixed;
   inset: 0;
-  z-index: 1000;
+  z-index: var(--z-modal);
   display: flex;
   align-items: center;
   justify-content: center;
-  padding: 24px;
+  padding: var(--space-lg);
   background: var(--color-overlay);
 }
 
@@ -2261,36 +2212,36 @@ a.creator-chip:hover .creator-name {
   position: relative;
   width: 100%;
   max-width: 440px;
-  padding: 32px 24px 24px;
+  padding: var(--space-xl) var(--space-lg) var(--space-lg);
   display: flex;
   flex-direction: column;
   align-items: center;
   text-align: center;
-  background: var(--surface);
-  border: 1px solid var(--border-strong);
+  background: var(--bg-elev);
+  border: var(--rule-hair) solid var(--border-strong);
   border-radius: var(--radius-lg);
-  box-shadow: var(--shadow-lg);
+  box-shadow: var(--shadow-pop);
 }
 
 .modal-close-btn {
   position: absolute;
-  top: 12px;
-  right: 12px;
+  top: var(--space-sm);
+  right: var(--space-sm);
 }
 
 .modal-recommend-title {
-  margin: 0 0 8px;
-  font-size: 20px;
+  margin: 0 0 var(--space-xs);
+  font-size: var(--text-heading);
   font-weight: 700;
-  letter-spacing: -0.01em;
+  letter-spacing: -0.02em;
   word-break: keep-all;
   overflow-wrap: break-word;
 }
 
 .modal-recommend-desc {
-  margin: 0 0 20px;
-  font-size: 14px;
-  line-height: 1.6;
+  margin: 0 0 var(--space-lg);
+  font-size: var(--text-body);
+  line-height: 1.55;
   color: var(--text-secondary);
   word-break: keep-all;
   overflow-wrap: break-word;
@@ -2298,29 +2249,29 @@ a.creator-chip:hover .creator-name {
 
 .app-features-list {
   width: 100%;
-  margin: 0 0 24px;
-  padding: 16px 16px;
+  margin: 0 0 var(--space-lg);
+  padding: 0;
   list-style: none;
   display: flex;
   flex-direction: column;
-  gap: 12px;
-  background: var(--bg-elev);
-  border: 1px solid var(--border);
-  border-radius: var(--radius);
+  border-top: var(--rule-hair) solid var(--border);
 }
 
 .app-feature-item {
   display: flex;
   align-items: center;
-  gap: 12px;
+  gap: var(--space-sm);
+  padding: var(--space-sm) 0;
+  border-bottom: var(--rule-hair) solid var(--border);
   text-align: left;
-  font-size: 14px;
+  font-size: var(--text-body);
   font-weight: 500;
+  color: var(--text);
 }
 
 .feature-icon {
-  width: 20px;
-  height: 20px;
+  width: 18px;
+  height: 18px;
   flex-shrink: 0;
   color: var(--accent);
 }
@@ -2330,7 +2281,7 @@ a.creator-chip:hover .creator-name {
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 8px;
+  gap: var(--space-xs);
 }
 
 .modal-app-btn {
@@ -2338,16 +2289,17 @@ a.creator-chip:hover .creator-name {
 }
 
 .modal-direct-btn {
-  padding: 8px;
+  padding: var(--space-xs);
   background: none;
   border: none;
   color: var(--text-secondary);
   font: inherit;
-  font-size: 13px;
+  font-size: var(--text-sm);
   font-weight: 500;
   text-decoration: underline;
-  text-underline-offset: 4px;
+  text-underline-offset: 0.2em;
   cursor: pointer;
+  transition: color var(--dur-fast) var(--ease-out);
 }
 
 .modal-direct-btn:hover {
@@ -2356,7 +2308,7 @@ a.creator-chip:hover .creator-name {
 
 .modal-fade-enter-active,
 .modal-fade-leave-active {
-  transition: opacity 0.2s ease;
+  transition: opacity var(--dur-base) var(--ease-out);
 }
 
 .modal-fade-enter-from,
@@ -2366,7 +2318,7 @@ a.creator-chip:hover .creator-name {
 
 .modal-fade-enter-active .app-recommend-card,
 .modal-fade-leave-active .app-recommend-card {
-  transition: transform 0.2s ease;
+  transition: transform var(--dur-base) var(--ease-out);
 }
 
 .modal-fade-enter-from .app-recommend-card,
@@ -2374,60 +2326,76 @@ a.creator-chip:hover .creator-name {
   transform: translateY(8px) scale(0.98);
 }
 
+@media (prefers-reduced-motion: reduce) {
+  .modal-fade-enter-active,
+  .modal-fade-leave-active,
+  .modal-fade-enter-active .app-recommend-card,
+  .modal-fade-leave-active .app-recommend-card,
+  .version-changelog summary::before {
+    transition: none;
+  }
+}
+
 /* Responsive */
-@media (max-width: 900px) {
+@media (max-width: 1180px) {
+  .neoumm-banner-shot {
+    display: none;
+  }
+}
+
+@media (max-width: 960px) {
+  .mod-header {
+    grid-template-columns: 80px minmax(0, 1fr);
+    gap: var(--space-md) var(--space-lg);
+  }
+
+  .mod-logo {
+    width: 80px;
+    height: 80px;
+  }
+
+  .mod-counter {
+    grid-column: 1 / -1;
+  }
+
   .mod-layout,
   .mod-layout.has-admin {
     grid-template-columns: minmax(0, 1fr);
     grid-template-rows: none;
     grid-template-areas: "main" "side";
+    gap: var(--space-xl);
   }
 
   .mod-layout.has-admin {
     grid-template-areas: "admin" "main" "side";
   }
 
-  .mod-hero {
-    grid-template-columns: 88px minmax(0, 1fr);
+  .mod-sidebar {
+    padding-top: var(--space-lg);
+    border-top: var(--rule-hair) solid var(--border);
+  }
+}
+
+@media (max-width: 760px) {
+  .neoumm-banner {
+    min-height: 0;
+    padding: var(--space-xl) var(--space-lg) var(--space-lg);
   }
 
-  .mod-logo {
-    width: 88px;
-    height: 88px;
-    border-radius: 20px;
-  }
-
-  .mod-hero-actions {
-    grid-column: 1 / -1;
+  .neoumm-banner-logo {
+    display: none;
   }
 }
 
 @media (max-width: 640px) {
-  .mod-hero {
+  .mod-header {
     grid-template-columns: minmax(0, 1fr);
     gap: var(--space-md);
   }
 
   .mod-logo {
-    width: 72px;
-    height: 72px;
-    border-radius: 16px;
-  }
-
-  .mod-logo span {
-    font-size: var(--text-2xl);
-  }
-
-  .mod-stats {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-  }
-
-  .mod-stat {
-    padding: 0 var(--space-sm);
-  }
-
-  .mod-stat strong {
-    font-size: var(--text-lg);
+    width: 68px;
+    height: 68px;
   }
 
   .version-head {
@@ -2441,112 +2409,7 @@ a.creator-chip:hover .creator-name {
   }
 
   .app-recommend-card {
-    padding: var(--space-xl) var(--space-lg) var(--space-lg);
+    padding: var(--space-xl) var(--space-md) var(--space-md);
   }
-}
-
-.version-file-list {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-  margin-top: 12px;
-}
-
-.version-file {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  height: 28px;
-  padding: 0 12px;
-  border: 1px solid var(--border);
-  border-radius: var(--radius-sm);
-  background: var(--surface);
-  color: var(--text-secondary);
-  font: inherit;
-  font-size: 12px;
-  cursor: pointer;
-}
-
-.version-file:hover {
-  color: var(--text);
-  border-color: var(--border-strong);
-}
-
-.version-file svg {
-  width: 12px;
-  height: 12px;
-}
-
-.branch-bar {
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
-  margin-bottom: 16px;
-}
-
-.branch-tabs {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-}
-
-.branch-tab {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  height: 32px;
-  padding: 0 12px;
-  border: 1px solid var(--border);
-  border-radius: var(--radius-sm);
-  background: var(--surface);
-  color: var(--text-secondary);
-  font: inherit;
-  font-size: 13px;
-  font-weight: 500;
-  cursor: pointer;
-}
-
-.branch-tab:hover {
-  color: var(--text);
-}
-
-.branch-tab.active {
-  border-color: var(--accent);
-  background: var(--surface-3);
-  color: var(--text);
-}
-
-.branch-add {
-  border-style: dashed;
-}
-
-.branch-actions {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-}
-
-.branch-description {
-  margin: 0;
-  font-size: 13px;
-  color: var(--text-secondary);
-}
-
-.creator-chip-org {
-  color: inherit;
-  text-decoration: none;
-}
-
-.creator-chip .org-avatar {
-  border-radius: 5px;
-}
-
-.creator-item .org-avatar {
-  border-radius: 8px;
-}
-
-.creator-org {
-  text-decoration: none;
-  color: inherit;
 }
 </style>

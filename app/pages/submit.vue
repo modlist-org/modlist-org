@@ -9,272 +9,299 @@
 
     <form class="editor-form" @submit.prevent="handleSubmit">
       <!-- Basics -->
-      <section class="card form-section">
-        <h2 class="section-title">{{ t('submit.section_basics') }}</h2>
+      <section class="form-section">
+        <div class="section-rail">
+          <h2 class="section-title">{{ t('submit.section_basics') }}</h2>
+        </div>
 
-        <div class="form-row">
-          <div class="form-group">
-            <label for="mod-name">{{ t('submit.name') }}</label>
-            <input
-              id="mod-name"
-              v-model="form.name"
-              type="text"
-              :placeholder="t('submit.name_placeholder')"
-              required
-              @input="generateSlug"
-            >
-          </div>
-
-          <div class="form-group">
-            <label for="mod-slug">{{ t('submit.slug') }}</label>
-            <div class="slug-input">
-              <span class="slug-prefix">/mods/</span>
+        <div class="section-fields">
+          <div class="form-row">
+            <div class="form-group">
+              <label for="mod-name">{{ t('submit.name') }}</label>
               <input
-                id="mod-slug"
-                v-model="form.slug"
+                id="mod-name"
+                v-model="form.name"
                 type="text"
-                :placeholder="t('submit.slug_placeholder')"
+                :placeholder="t('submit.name_placeholder')"
                 required
+                @input="generateSlug"
               >
             </div>
-            <span class="form-help-text">{{ t('submit.slug_help') }}</span>
-          </div>
-        </div>
 
-        <div class="form-group">
-          <span id="mod-game-label" class="field-label">{{ t('submit.game') }}</span>
-          <GameMultiSelect v-model="form.games" labelledby="mod-game-label" />
-          <span class="form-help-text">{{ t('submit.game_multi_help') }}</span>
-        </div>
-
-        <div class="form-group">
-          <span id="mod-category-label" class="field-label">{{ t('submit.category') }}</span>
-          <div class="chip-list" role="group" aria-labelledby="mod-category-label">
-            <button
-              v-for="cat in CATEGORIES"
-              :key="cat"
-              type="button"
-              class="chip"
-              :class="{ active: form.categories.includes(cat) }"
-              :aria-pressed="form.categories.includes(cat)"
-              @click="toggleFormCategory(cat)"
-            >
-              <svg v-if="form.categories.includes(cat)" aria-hidden="true" class="chip-check" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12 5 5 9-10" /></svg>
-              {{ getCategoryLabelOnly(cat) }}
-            </button>
+            <div class="form-group">
+              <label for="mod-slug">{{ t('submit.slug') }}</label>
+              <div class="slug-input">
+                <span class="slug-prefix">/mods/</span>
+                <input
+                  id="mod-slug"
+                  v-model="form.slug"
+                  type="text"
+                  :placeholder="t('submit.slug_placeholder')"
+                  required
+                >
+              </div>
+              <span class="form-help-text">{{ t('submit.slug_help') }}</span>
+            </div>
           </div>
+
+          <div class="form-group">
+            <span id="mod-game-label" class="field-label">{{ t('submit.game') }}</span>
+            <GameMultiSelect v-model="form.games" labelledby="mod-game-label" />
+            <span class="form-help-text">{{ t('submit.game_multi_help') }}</span>
+          </div>
+
+          <fieldset class="form-group category-fieldset">
+            <legend id="mod-category-label" class="field-label">{{ t('submit.category') }}</legend>
+            <div class="category-grid">
+              <label
+                v-for="cat in CATEGORIES"
+                :key="cat"
+                class="category-option"
+                :class="{ checked: form.categories.includes(cat) }"
+              >
+                <input
+                  v-model="form.categories"
+                  type="checkbox"
+                  :value="cat"
+                  class="category-checkbox"
+                >
+                <span class="category-indicator" aria-hidden="true" />
+                <span class="category-label">{{ getCategoryLabelOnly(cat) }}</span>
+              </label>
+            </div>
+          </fieldset>
         </div>
       </section>
 
       <!-- Description -->
-      <section class="card form-section">
-        <h2 class="section-title">{{ t('submit.section_description') }}</h2>
+      <section class="form-section">
+        <div class="section-rail">
+          <h2 class="section-title">{{ t('submit.section_description') }}</h2>
+        </div>
 
-        <LocalizedDescriptionFields
-          v-model:summary="form.summary"
-          v-model:description="form.description"
-          v-model:translations="form.translations"
-        />
+        <div class="section-fields">
+          <LocalizedDescriptionFields
+            v-model:summary="form.summary"
+            v-model:description="form.description"
+            v-model:translations="form.translations"
+          />
+        </div>
       </section>
 
       <!-- Media & links -->
-      <section class="card form-section">
-        <h2 class="section-title">{{ t('submit.section_media') }}</h2>
-
-        <div class="form-group">
-          <span class="field-label">{{ t('submit.logo') }}</span>
-          <div class="logo-field">
-            <div class="logo-tile">
-              <img v-if="form.logo" :src="form.logo" alt="Logo Preview">
-              <span v-else :style="getFallbackGradientStyle(form.name || 'M')">{{ form.name ? form.name.charAt(0).toUpperCase() : 'M' }}</span>
-            </div>
-            <div class="logo-controls">
-              <input
-                ref="logoInput"
-                class="hidden-input"
-                type="file"
-                accept="image/png, image/jpeg, image/webp, image/gif"
-                @change="handleLogoUpload"
-              >
-              <div class="logo-buttons">
-                <button type="button" class="btn btn-secondary btn-sm" @click="triggerLogoSelect">
-                  <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M17 8l-5-5-5 5M12 3v12" /></svg>
-                  {{ t('submit.logo_select') }}
-                </button>
-                <button v-if="form.logo" type="button" class="btn btn-ghost btn-sm" @click="clearLogo">
-                  {{ t('submit.logo_remove') }}
-                </button>
-              </div>
-              <span class="form-help-text">{{ t('submit.logo_help') }}</span>
-            </div>
-          </div>
+      <section class="form-section">
+        <div class="section-rail">
+          <h2 class="section-title">{{ t('submit.section_media') }}</h2>
         </div>
 
-        <div class="form-row">
+        <div class="section-fields">
           <div class="form-group">
-            <label for="mod-source-url">{{ t('submit.source_url') }}</label>
-            <input
-              id="mod-source-url"
-              v-model="form.sourceUrl"
-              type="text"
-              :placeholder="t('submit.source_url_placeholder')"
-            >
-            <span class="form-help-text">{{ t('submit.source_url_help') }}</span>
+            <span class="field-label">{{ t('submit.logo') }}</span>
+            <div class="logo-field">
+              <div class="logo-tile">
+                <img v-if="form.logo" :src="form.logo" alt="Logo Preview">
+                <span v-else :style="getFallbackGradientStyle(form.name || 'M')">{{ form.name ? form.name.charAt(0).toUpperCase() : 'M' }}</span>
+              </div>
+              <div class="logo-controls">
+                <input
+                  ref="logoInput"
+                  class="hidden-input"
+                  type="file"
+                  accept="image/png, image/jpeg, image/webp, image/gif"
+                  @change="handleLogoUpload"
+                >
+                <div class="logo-buttons">
+                  <button type="button" class="btn btn-secondary btn-sm" @click="triggerLogoSelect">
+                    <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M17 8l-5-5-5 5M12 3v12" /></svg>
+                    {{ t('submit.logo_select') }}
+                  </button>
+                  <button v-if="form.logo" type="button" class="btn btn-ghost btn-sm" @click="clearLogo">
+                    {{ t('submit.logo_remove') }}
+                  </button>
+                </div>
+                <span class="form-help-text">{{ t('submit.logo_help') }}</span>
+              </div>
+            </div>
           </div>
 
-          <div class="form-group">
-            <label for="mod-community-url">{{ t('submit.community_url') }}</label>
-            <input
-              id="mod-community-url"
-              v-model="form.communityUrl"
-              type="text"
-              :placeholder="t('submit.community_url_placeholder')"
-            >
-            <span class="form-help-text">{{ t('submit.community_url_help') }}</span>
+          <div class="form-row">
+            <div class="form-group">
+              <label for="mod-source-url">{{ t('submit.source_url') }}</label>
+              <input
+                id="mod-source-url"
+                v-model="form.sourceUrl"
+                type="text"
+                :placeholder="t('submit.source_url_placeholder')"
+              >
+              <span class="form-help-text">{{ t('submit.source_url_help') }}</span>
+            </div>
+
+            <div class="form-group">
+              <label for="mod-community-url">{{ t('submit.community_url') }}</label>
+              <input
+                id="mod-community-url"
+                v-model="form.communityUrl"
+                type="text"
+                :placeholder="t('submit.community_url_placeholder')"
+              >
+              <span class="form-help-text">{{ t('submit.community_url_help') }}</span>
+            </div>
           </div>
         </div>
       </section>
 
       <!-- Release -->
-      <section class="card form-section">
-        <h2 class="section-title">{{ t('submit.initial_release') }}</h2>
+      <section class="form-section">
+        <div class="section-rail">
+          <h2 class="section-title">{{ t('submit.initial_release') }}</h2>
+        </div>
 
-        <div class="form-row">
-          <div class="form-group">
-            <label for="mod-version">{{ t('submit.version') }}</label>
-            <input
-              id="mod-version"
-              v-model="form.version"
-              type="text"
-              :placeholder="t('submit.version_placeholder')"
-              required
-            >
+        <div class="section-fields">
+          <div class="form-row">
+            <div class="form-group">
+              <label for="mod-version">{{ t('submit.version') }}</label>
+              <input
+                id="mod-version"
+                v-model="form.version"
+                type="text"
+                :placeholder="t('submit.version_placeholder')"
+                required
+              >
+            </div>
           </div>
-        </div>
 
-        <VersionFilesInput v-model="form.files" />
+          <VersionFilesInput v-model="form.files" />
 
-        <div class="form-group">
-          <label for="mod-changelog">{{ t('submit.changelog') }}</label>
-          <textarea
-            id="mod-changelog"
-            v-model="form.changelog"
-            rows="4"
-            :placeholder="t('submit.changelog_placeholder')"
-          />
-        </div>
+          <div class="form-group">
+            <label for="mod-changelog">{{ t('submit.changelog') }}</label>
+            <textarea
+              id="mod-changelog"
+              v-model="form.changelog"
+              rows="4"
+              :placeholder="t('submit.changelog_placeholder')"
+            />
+          </div>
 
-        <div class="beta-toggle">
-          <UIToggle
-            v-model="form.isBeta"
-            :default-value="false"
-            :label="t('submit.is_beta_label', 'Mark as Beta Version')"
-            :font-size="14"
-          />
+          <div class="beta-toggle">
+            <UIToggle
+              v-model="form.isBeta"
+              :default-value="false"
+              :label="t('submit.is_beta_label', 'Mark as Beta Version')"
+            />
+          </div>
         </div>
       </section>
 
       <!-- Team -->
-      <section class="card form-section">
-        <h2 class="section-title">{{ t('submit.section_team') }}</h2>
-
-        <div v-if="myOrgs.length > 0" class="form-group">
-          <label>{{ t('org.owner_label') }}</label>
-          <UIDropdown
-            v-model="form.organizationId"
-            default-value=""
-            :values="['', ...myOrgs.map((o) => o._id)]"
-            :display="(id: string) => id ? myOrgs.find((o) => o._id === id)?.name ?? id : t('transfer.personal')"
-            disable-reset
-          />
-          <span class="form-help-text">{{ t('org.owner_help') }}</span>
+      <section class="form-section">
+        <div class="section-rail">
+          <h2 class="section-title">{{ t('submit.section_team') }}</h2>
         </div>
 
-        <div class="form-group">
-          <label for="collab-search">{{ t('submit.collaborators') }}</label>
-          <div class="search-field">
-            <svg aria-hidden="true" class="search-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7" /><path d="m20 20-3.5-3.5" /></svg>
-            <input
-              id="collab-search"
-              v-model="collabSearchQuery"
-              type="text"
-              autocomplete="off"
-              :placeholder="t('submit.search_user_placeholder')"
-              @input="searchUsers"
-            >
-            <div v-if="searchResults.length > 0" class="search-results">
-              <button
-                v-for="userObj in searchResults"
-                :key="userObj._id"
-                type="button"
-                class="search-result"
-                @click="addCollab(userObj)"
-              >
-                <img :src="userObj.avatar || '/images/default_avatar.png'" alt="" class="result-avatar" @error="onAvatarError">
-                <span class="result-text">
-                  <span class="result-name">{{ userObj.globalName || userObj.username }}</span>
-                  <span class="result-sub">@{{ userObj.username }}</span>
-                </span>
-                <svg aria-hidden="true" class="result-add" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 5v14M5 12h14" /></svg>
-              </button>
-            </div>
+        <div class="section-fields">
+          <div v-if="myOrgs.length > 0" class="form-group">
+            <label>{{ t('org.owner_label') }}</label>
+            <UIDropdown
+              v-model="form.organizationId"
+              default-value=""
+              :values="['', ...myOrgs.map((o) => o._id)]"
+              :display="(id: string) => id ? myOrgs.find((o) => o._id === id)?.name ?? id : t('transfer.personal')"
+              :aria-label="t('org.owner_label')"
+              disable-reset
+            />
+            <span class="form-help-text">{{ t('org.owner_help') }}</span>
           </div>
-          <span class="form-help-text">{{ t('submit.collaborators_help') }}</span>
 
-          <div v-if="selectedCollabs.length > 0" class="token-list">
-            <div v-for="userObj in selectedCollabs" :key="userObj._id" class="token pending">
-              <img :src="userObj.avatar || '/images/default_avatar.png'" alt="" class="token-avatar" @error="onAvatarError">
-              <span class="token-name">{{ userObj.globalName || userObj.username }}</span>
-              <span class="token-status">{{ t('submit.invite_pending') }}</span>
-              <button type="button" class="token-remove" :aria-label="t('submit.remove')" @click="removeCollab(userObj._id)">
-                <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><path d="M18 6 6 18M6 6l12 12" /></svg>
-              </button>
+          <div class="form-group">
+            <label for="collab-search">{{ t('submit.collaborators') }}</label>
+            <div class="search-field">
+              <svg aria-hidden="true" class="search-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7" /><path d="m20 20-3.5-3.5" /></svg>
+              <input
+                id="collab-search"
+                v-model="collabSearchQuery"
+                type="text"
+                autocomplete="off"
+                :placeholder="t('submit.search_user_placeholder')"
+                @input="searchUsers"
+              >
+              <div v-if="searchResults.length > 0" class="search-results">
+                <button
+                  v-for="userObj in searchResults"
+                  :key="userObj._id"
+                  type="button"
+                  class="search-result"
+                  @click="addCollab(userObj)"
+                >
+                  <img :src="userObj.avatar || '/images/default_avatar.png'" alt="" class="result-avatar" @error="onAvatarError">
+                  <span class="result-text">
+                    <span class="result-name">{{ userObj.globalName || userObj.username }}</span>
+                    <span class="result-sub">@{{ userObj.username }}</span>
+                  </span>
+                  <svg aria-hidden="true" class="result-add" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 5v14M5 12h14" /></svg>
+                </button>
+              </div>
+            </div>
+            <span class="form-help-text">{{ t('submit.collaborators_help') }}</span>
+
+            <div v-if="selectedCollabs.length > 0" class="token-list">
+              <div v-for="userObj in selectedCollabs" :key="userObj._id" class="token pending">
+                <img :src="userObj.avatar || '/images/default_avatar.png'" alt="" class="token-avatar" @error="onAvatarError">
+                <span class="token-name">{{ userObj.globalName || userObj.username }}</span>
+                <span class="token-status">{{ t('submit.invite_pending') }}</span>
+                <button type="button" class="token-remove" :aria-label="t('submit.remove')" @click="removeCollab(userObj._id)">
+                  <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><path d="M18 6 6 18M6 6l12 12" /></svg>
+                </button>
+              </div>
             </div>
           </div>
         </div>
       </section>
 
       <!-- Dependencies -->
-      <section class="card form-section">
-        <h2 class="section-title">{{ t('submit.dependencies') }}</h2>
+      <section class="form-section">
+        <div class="section-rail">
+          <h2 class="section-title">{{ t('submit.dependencies') }}</h2>
+        </div>
 
-        <div class="form-group">
-          <div class="search-field">
-            <svg aria-hidden="true" class="search-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7" /><path d="m20 20-3.5-3.5" /></svg>
-            <input
-              v-model="dependencySearchQuery"
-              type="text"
-              autocomplete="off"
-              :placeholder="t('submit.dependencies_placeholder')"
-              :aria-label="t('submit.dependencies')"
-              @input="searchDependencies"
-            >
-            <div v-if="dependencySearchResults.length > 0" class="search-results">
-              <button
-                v-for="dep in dependencySearchResults"
-                :key="dep._id"
-                type="button"
-                class="search-result"
-                @click="addDependency(dep)"
+        <div class="section-fields">
+          <div class="form-group">
+            <div class="search-field">
+              <svg aria-hidden="true" class="search-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7" /><path d="m20 20-3.5-3.5" /></svg>
+              <input
+                v-model="dependencySearchQuery"
+                type="text"
+                autocomplete="off"
+                :placeholder="t('submit.dependencies_placeholder')"
+                :aria-label="t('submit.dependencies')"
+                @input="searchDependencies"
               >
-                <img :src="dep.logo || '/images/default_avatar.png'" alt="" class="result-logo" @error="onAvatarError">
-                <span class="result-text">
-                  <span class="result-name">{{ dep.name }}</span>
-                  <span class="result-sub">{{ dep.slug }}</span>
-                </span>
-                <svg aria-hidden="true" class="result-add" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 5v14M5 12h14" /></svg>
-              </button>
+              <div v-if="dependencySearchResults.length > 0" class="search-results">
+                <button
+                  v-for="dep in dependencySearchResults"
+                  :key="dep._id"
+                  type="button"
+                  class="search-result"
+                  @click="addDependency(dep)"
+                >
+                  <img :src="dep.logo || '/images/default_avatar.png'" alt="" class="result-logo" @error="onAvatarError">
+                  <span class="result-text">
+                    <span class="result-name">{{ dep.name }}</span>
+                    <span class="result-sub">{{ dep.slug }}</span>
+                  </span>
+                  <svg aria-hidden="true" class="result-add" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 5v14M5 12h14" /></svg>
+                </button>
+              </div>
             </div>
-          </div>
-          <span class="form-help-text">{{ t('submit.dependencies_help') }}</span>
+            <span class="form-help-text">{{ t('submit.dependencies_help') }}</span>
 
-          <div v-if="selectedDependencies.length > 0" class="token-list">
-            <div v-for="dep in selectedDependencies" :key="dep._id" class="token">
-              <img :src="dep.logo || '/images/default_avatar.png'" alt="" class="token-logo" @error="onAvatarError">
-              <span class="token-name">{{ dep.name }}</span>
-              <button type="button" class="token-remove" :aria-label="t('submit.remove')" @click="removeDependency(dep._id)">
-                <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><path d="M18 6 6 18M6 6l12 12" /></svg>
-              </button>
+            <div v-if="selectedDependencies.length > 0" class="token-list">
+              <div v-for="dep in selectedDependencies" :key="dep._id" class="token">
+                <img :src="dep.logo || '/images/default_avatar.png'" alt="" class="token-logo" @error="onAvatarError">
+                <span class="token-name">{{ dep.name }}</span>
+                <button type="button" class="token-remove" :aria-label="t('submit.remove')" @click="removeDependency(dep._id)">
+                  <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><path d="M18 6 6 18M6 6l12 12" /></svg>
+                </button>
+              </div>
             </div>
           </div>
         </div>
@@ -307,7 +334,6 @@ import type { ModTranslations } from '../utils/locales'
 import { emptyFileRow, filesToBody, hasFile } from '../utils/loaders'
 import { ref, onMounted, computed, watch } from 'vue'
 import { useI18n, navigateTo, useSeoMeta } from '#imports'
-import { UIDropdown, UIToggle } from 'overlayer-ui'
 import { useAuth } from '../composables/useAuth'
 
 const { t } = useI18n()
@@ -425,15 +451,6 @@ const handleLogoUpload = async (event: Event) => {
 const clearLogo = () => {
   form.value.logo = ''
   if (logoInput.value) logoInput.value.value = ''
-}
-
-const toggleFormCategory = (cat: string) => {
-  const index = form.value.categories.indexOf(cat)
-  if (index > -1) {
-    form.value.categories.splice(index, 1)
-  } else {
-    form.value.categories.push(cat)
-  }
 }
 
 const getCategoryLabelOnly = (val: string) => {
@@ -596,37 +613,54 @@ watch(user, (u) => {
 </script>
 
 <style scoped>
-h1, h2, h3, .page-title, .section-title, .empty-title {
+h1, h2, h3, .page-title, .section-title {
   overflow-wrap: break-word;
   min-width: 0;
 }
 
 .editor {
   width: 100%;
-  max-width: 860px;
+  max-width: 960px;
   margin: 0 auto;
   display: flex;
   flex-direction: column;
-  gap: 24px;
+  gap: var(--space-lg);
 }
 
 .editor-form {
   display: flex;
   flex-direction: column;
-  gap: 16px;
 }
 
 .form-section {
-  display: flex;
-  flex-direction: column;
-  gap: 20px;
+  display: grid;
+  grid-template-columns: 220px minmax(0, 1fr);
+  gap: var(--space-md) var(--space-xl);
+  padding: var(--space-xl) 0;
+  border-bottom: var(--rule-hair) solid var(--border);
 }
 
-.card .section-title {
+.form-section:first-child {
+  padding-top: var(--space-sm);
+}
+
+.section-rail {
+  min-width: 0;
+}
+
+.section-title {
   margin: 0;
-  font-size: 16px;
+  font-size: var(--text-heading);
   font-weight: 700;
-  letter-spacing: -0.01em;
+  letter-spacing: -0.02em;
+  color: var(--text);
+}
+
+.section-fields {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-lg);
+  min-width: 0;
 }
 
 .form-section .form-group {
@@ -635,26 +669,13 @@ h1, h2, h3, .page-title, .section-title, .empty-title {
 }
 
 .form-section .form-row {
-  row-gap: 20px;
+  row-gap: var(--space-lg);
 }
 
 .field-label {
-  font-size: 13px;
+  font-size: var(--text-sm);
   font-weight: 600;
   color: var(--text-secondary);
-}
-
-.label-row {
-  display: flex;
-  align-items: baseline;
-  justify-content: space-between;
-  gap: 12px;
-}
-
-.char-count {
-  font-size: 12px;
-  color: var(--text-tertiary);
-  font-variant-numeric: tabular-nums;
 }
 
 .form-group input,
@@ -670,23 +691,28 @@ textarea {
 .slug-input {
   display: flex;
   align-items: stretch;
-  border: 1px solid var(--color-field-edge);
+  border: var(--rule-hair) solid var(--color-field-edge);
   border-radius: var(--radius-sm);
-  background: var(--bg-elev);
-  transition: border-color var(--dur-micro) var(--ease-out);
+  background: var(--surface-3);
+  transition: border-color var(--dur-fast) var(--ease-out);
+}
+
+.slug-input:hover {
+  border-color: var(--text-secondary);
 }
 
 .slug-input:focus-within {
   outline: 2px solid var(--color-focus);
-  outline-offset: 2px;
+  outline-offset: -1px;
+  border-color: var(--color-focus);
 }
 
 .slug-prefix {
   display: flex;
   align-items: center;
-  padding: 0 0 0 16px;
+  padding: 0 0 0 var(--space-md);
   color: var(--text-tertiary);
-  font-size: 14px;
+  font-size: var(--text-body);
   white-space: nowrap;
 }
 
@@ -697,34 +723,105 @@ textarea {
   box-shadow: none;
 }
 
-/* Chips */
-.chip-list {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
+.form-group .slug-input input:focus-visible {
+  outline: none;
 }
 
-.chip-check {
-  width: 14px;
-  height: 14px;
+/* Categories (non-button checkbox group) */
+.category-fieldset {
+  border: none;
+  padding: 0;
+  margin: 0;
+}
+
+.category-fieldset legend {
+  padding: 0;
+  margin-bottom: 8px;
+}
+
+.category-grid {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-xs);
+}
+
+.category-option {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-xs);
+  min-height: 36px;
+  padding: 0 var(--space-sm);
+  border-radius: var(--radius-sm);
+  border: var(--rule-hair) solid var(--border-strong);
+  background: var(--surface-3);
+  color: var(--text-secondary);
+  font-size: var(--text-sm);
+  font-weight: 500;
+  cursor: pointer;
+  user-select: none;
+  transition: border-color var(--dur-fast) var(--ease-out), background-color var(--dur-fast) var(--ease-out), color var(--dur-fast) var(--ease-out);
+}
+
+.category-option:hover {
+  border-color: var(--color-field-edge);
   color: var(--text);
+}
+
+.category-option.checked {
+  border-color: var(--accent-border);
+  background: var(--accent-soft);
+  color: var(--text);
+  font-weight: 600;
+}
+
+.category-option:has(.category-checkbox:focus-visible) {
+  outline: 2px solid var(--color-focus);
+  outline-offset: 2px;
+}
+
+.category-checkbox {
+  position: absolute;
+  opacity: 0;
+  width: 1px;
+  height: 1px;
+  margin: 0;
+}
+
+.category-indicator {
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  border: 2.5px solid var(--text-tertiary);
+  background: transparent;
+  flex-shrink: 0;
+  transition: border-color var(--dur-fast) var(--ease-out), background-color var(--dur-fast) var(--ease-out);
+}
+
+.category-option:hover .category-indicator {
+  border-color: var(--text-secondary);
+}
+
+.category-option.checked .category-indicator {
+  border-color: var(--accent);
+  background: var(--accent);
 }
 
 /* Logo */
 .logo-field {
   display: flex;
   align-items: center;
-  gap: 16px;
+  gap: var(--space-md);
 }
 
 .logo-tile {
-  width: 80px;
-  height: 80px;
+  width: 76px;
+  height: 76px;
   flex-shrink: 0;
-  border-radius: var(--radius);
+  border-radius: var(--radius-card);
   overflow: hidden;
-  background: var(--surface-2);
-  border: 1px solid var(--border);
+  background: var(--surface);
+  border: var(--rule-hair) solid var(--border);
 }
 
 .logo-tile img,
@@ -742,7 +839,7 @@ textarea {
   display: flex;
   align-items: center;
   justify-content: center;
-  font-size: 30px;
+  font-size: var(--text-heading);
   font-weight: 800;
   color: var(--text);
 }
@@ -750,14 +847,14 @@ textarea {
 .logo-controls {
   display: flex;
   flex-direction: column;
-  gap: 8px;
+  gap: var(--space-xs);
   min-width: 0;
 }
 
 .logo-buttons {
   display: flex;
   flex-wrap: wrap;
-  gap: 8px;
+  gap: var(--space-xs);
 }
 
 .form-group .hidden-input {
@@ -765,8 +862,11 @@ textarea {
 }
 
 .beta-toggle {
-  width: 240px;
-  max-width: 100%;
+  max-width: 280px;
+}
+
+.beta-toggle :deep(.ui-toggle) {
+  width: 100%;
 }
 
 /* Search + tokens */
@@ -777,7 +877,7 @@ textarea {
 .search-icon {
   position: absolute;
   left: 12px;
-  top: 20px;
+  top: 22px;
   width: 16px;
   height: 16px;
   transform: translateY(-50%);
@@ -786,7 +886,7 @@ textarea {
 }
 
 .form-group .search-field input {
-  padding-left: 36px;
+  padding-left: 38px;
 }
 
 .search-results {
@@ -794,37 +894,38 @@ textarea {
   top: calc(100% + 6px);
   left: 0;
   right: 0;
-  z-index: 20;
+  z-index: var(--z-dropdown);
   max-height: 260px;
   overflow-y: auto;
-  padding: 4px;
+  padding: var(--space-2xs);
   display: flex;
   flex-direction: column;
   gap: 2px;
-  background: var(--surface-2);
-  border: 1px solid var(--border-strong);
-  border-radius: var(--radius);
-  box-shadow: var(--shadow-lg);
+  background: var(--bg-elev);
+  border: var(--rule-hair) solid var(--border-strong);
+  border-radius: var(--radius-card);
+  box-shadow: var(--shadow-pop);
 }
 
 .search-result {
   display: flex;
   align-items: center;
-  gap: 12px;
+  gap: var(--space-sm);
   width: 100%;
-  padding: 8px 12px;
+  padding: 8px var(--space-sm);
   border: none;
-  border-radius: var(--radius-sm);
+  border-radius: var(--radius-xs);
   background: transparent;
   color: var(--text);
   font: inherit;
   text-align: left;
   cursor: pointer;
+  transition: background-color var(--dur-fast) var(--ease-out);
 }
 
 .search-result:hover,
 .search-result:focus-visible {
-  background: var(--surface-3);
+  background: var(--surface-hover);
 }
 
 .result-avatar,
@@ -840,7 +941,7 @@ textarea {
 }
 
 .result-logo {
-  border-radius: 7px;
+  border-radius: var(--radius-xs);
 }
 
 .result-text {
@@ -848,11 +949,11 @@ textarea {
   flex-direction: column;
   min-width: 0;
   flex: 1;
-  line-height: 1.3;
+  line-height: 1.35;
 }
 
 .result-name {
-  font-size: 14px;
+  font-size: var(--text-sm);
   font-weight: 600;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -860,7 +961,7 @@ textarea {
 }
 
 .result-sub {
-  font-size: 12px;
+  font-size: var(--text-sm);
   color: var(--text-tertiary);
   overflow: hidden;
   text-overflow: ellipsis;
@@ -881,21 +982,21 @@ textarea {
 .token-list {
   display: flex;
   flex-wrap: wrap;
-  gap: 8px;
-  margin-top: 4px;
+  gap: var(--space-xs);
+  margin-top: var(--space-2xs);
 }
 
 .token {
   display: inline-flex;
   align-items: center;
-  gap: 8px;
+  gap: var(--space-xs);
   max-width: 100%;
   height: 34px;
-  padding: 0 4px 0 4px;
-  border: 1px solid var(--border-strong);
-  border-radius: 999px;
-  background: var(--surface-2);
-  font-size: 13px;
+  padding: 0 4px 0 6px;
+  border: var(--rule-hair) solid var(--border-strong);
+  border-radius: var(--radius-sm);
+  background: var(--surface);
+  font-size: var(--text-sm);
   font-weight: 500;
 }
 
@@ -905,8 +1006,8 @@ textarea {
 
 .token-avatar,
 .token-logo {
-  width: 24px;
-  height: 24px;
+  width: 22px;
+  height: 22px;
   flex-shrink: 0;
   object-fit: cover;
 }
@@ -916,7 +1017,7 @@ textarea {
 }
 
 .token-logo {
-  border-radius: 6px;
+  border-radius: var(--radius-xs);
 }
 
 .token-name {
@@ -928,7 +1029,7 @@ textarea {
 
 .token-status {
   flex-shrink: 0;
-  font-size: 12px;
+  font-size: var(--text-compact);
   color: var(--warning);
 }
 
@@ -940,11 +1041,11 @@ textarea {
   height: 24px;
   flex-shrink: 0;
   border: none;
-  border-radius: 50%;
+  border-radius: var(--radius-xs);
   background: transparent;
   color: var(--text-tertiary);
   cursor: pointer;
-  transition: background-color 0.15s ease, color 0.15s ease;
+  transition: background-color var(--dur-fast) var(--ease-out), color var(--dur-fast) var(--ease-out);
 }
 
 .token-remove svg {
@@ -957,19 +1058,20 @@ textarea {
   color: var(--danger);
 }
 
-/* Footer */
+/* Sticky action bar */
 .form-footer {
   position: sticky;
-  bottom: 16px;
-  z-index: 10;
+  bottom: var(--space-md);
+  z-index: var(--z-raised);
   display: flex;
   align-items: center;
-  gap: 16px;
-  padding: 12px 12px 12px 20px;
-  background: var(--surface-2);
-  border: 1px solid var(--border-strong);
-  border-radius: var(--radius-lg);
-  box-shadow: var(--shadow);
+  gap: var(--space-md);
+  margin-top: var(--space-lg);
+  padding: var(--space-sm) var(--space-md);
+  background: var(--bg-elev);
+  border: var(--rule-hair) solid var(--border-strong);
+  border-radius: var(--radius-card);
+  box-shadow: var(--shadow-pop);
 }
 
 .form-footer-messages {
@@ -977,15 +1079,15 @@ textarea {
   min-width: 0;
   display: flex;
   flex-direction: column;
-  gap: 4px;
+  gap: var(--space-2xs);
 }
 
 .form-message {
   display: flex;
   align-items: flex-start;
-  gap: 8px;
+  gap: var(--space-xs);
   margin: 0;
-  font-size: 14px;
+  font-size: var(--text-sm);
   font-weight: 500;
 }
 
@@ -1013,16 +1115,20 @@ textarea {
   width: 16px;
   height: 16px;
   border-radius: 50%;
-  border: 2px solid var(--border-strong);
-  border-top-color: var(--text);
-  animation: spin 0.8s linear infinite;
+  border: 2px solid color-mix(in oklab, var(--accent-ink) 35%, transparent);
+  border-top-color: var(--accent-ink);
+  animation: spin 0.75s linear infinite;
+}
+
+@media (max-width: 768px) {
+  .form-section {
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--space-md);
+    padding: var(--space-lg) 0;
+  }
 }
 
 @media (max-width: 640px) {
-  .form-section {
-    padding: 20px 16px;
-  }
-
   .logo-field {
     align-items: flex-start;
   }
@@ -1035,8 +1141,8 @@ textarea {
   .form-footer {
     flex-direction: column;
     align-items: stretch;
-    padding: 12px;
-    bottom: 8px;
+    padding: var(--space-sm);
+    bottom: var(--space-xs);
   }
 
   .form-footer-messages:empty {
@@ -1046,6 +1152,19 @@ textarea {
   .submit-btn {
     width: 100%;
     margin-left: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .slug-input,
+  .category-option,
+  .category-indicator,
+  .search-result,
+  .token-remove {
+    transition: none;
+  }
+  .btn-spinner {
+    animation: none;
   }
 }
 </style>

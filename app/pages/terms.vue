@@ -4,7 +4,7 @@
       <h1 class="page-title">{{ t('nav.terms') }}</h1>
     </header>
 
-    <article v-if="locale === 'ko-KR'" class="doc-body card">
+    <article v-if="locale === 'ko-KR'" class="doc-body">
       <p>본 이용약관은 <strong>modlist.org</strong>(이하 '서비스')에서 제공하는 모드 공유 및 커뮤니티 서비스를 이용하는 회원 간의 권리와 의무를 규정합니다.</p>
       
       <h2>1. 서비스의 목적</h2>
@@ -28,7 +28,7 @@
       <p>서비스는 공유되는 모드 파일들의 신뢰성, 안전성을 보증하지 않으며, 사용자가 모드를 설치하고 사용하는 과정에서 발생하는 모든 하드웨어/소프트웨어적 피해에 대하여 어떠한 책무도 지지 않습니다.</p>
     </article>
 
-    <article v-else class="doc-body card">
+    <article v-else class="doc-body">
       <p>These Terms of Service govern your use of the mod sharing and community platform <strong>modlist.org</strong> (referred to as "the Service").</p>
       
       <h2>1. Purpose of the Service</h2>
@@ -69,17 +69,17 @@ useSeoMeta({
 <style scoped>
 .doc {
   width: 100%;
-  max-width: 760px;
+  max-width: 780px;
   margin: 0 auto;
   display: flex;
   flex-direction: column;
-  gap: 24px;
+  gap: var(--space-xl);
 }
 
 .doc-body {
-  padding: 32px;
+  max-width: 65ch;
   color: var(--text-secondary);
-  font-size: 15px;
+  font-size: var(--text-body);
   line-height: 1.75;
 }
 
@@ -96,38 +96,36 @@ useSeoMeta({
   font-weight: 700;
 }
 
-.card.doc-body h2 {
-  margin: 32px 0 12px;
-  padding-top: 24px;
-  border-top: 1px solid var(--border);
+.doc-body h2 {
+  margin: var(--space-xl) 0 var(--space-sm);
+  padding-top: var(--space-lg);
+  border-top: var(--rule-hair) solid var(--border);
   color: var(--text);
-  font-size: 17px;
+  font-size: var(--text-heading);
   font-weight: 700;
-  letter-spacing: -0.01em;
+  letter-spacing: -0.02em;
+  line-height: 1.25;
 }
 
 .doc-body p {
-  margin: 0 0 16px;
+  margin: 0 0 var(--space-md);
+  font-size: var(--text-body);
 }
 
 .doc-body ul {
-  margin: 0 0 16px;
-  padding-left: 24px;
+  margin: 0 0 var(--space-md);
+  padding-left: 1.5rem;
   list-style: disc;
+  font-size: var(--text-body);
 }
 
 .doc-body li {
-  margin-bottom: 8px;
-  padding-left: 2px;
+  margin-bottom: var(--space-xs);
+  padding-left: var(--space-3xs);
+  font-size: var(--text-body);
 }
 
 .doc-body li::marker {
   color: var(--text-tertiary);
-}
-
-@media (max-width: 640px) {
-  .doc-body {
-    padding: 20px;
-  }
 }
 </style>

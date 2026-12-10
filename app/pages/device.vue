@@ -4,28 +4,36 @@
     <header class="page-header">
       <div>
         <h1 class="page-title">Authorize the CLI</h1>
-        <p class="page-subtitle">Let <code>modlist</code> on your computer act as you: submit mods and versions.</p>
+        <p class="page-subtitle">Let <code class="inline-code">modlist</code> on your computer act as you: submit mods and versions.</p>
       </div>
     </header>
 
-    <div v-if="loading" class="card device-card">
+    <div v-if="loading" class="surface-panel device-sheet device-loading">
       <div class="spinner" />
     </div>
 
-    <div v-else-if="!user" class="card device-card">
-      <p>Log in first. You come back here afterwards.</p>
+    <section v-else-if="!user" class="surface-panel device-sheet">
+      <p class="device-copy prose">Log in first. You come back here afterwards.</p>
       <a :href="loginHref" class="btn btn-discord">Log in with Discord</a>
-    </div>
+    </section>
 
-    <div v-else-if="result" class="card device-card" role="status">
-      <h2>{{ result === 'approved' ? 'The CLI is logged in' : 'Login denied' }}</h2>
-      <p>{{ result === 'approved' ? 'Go back to your terminal.' : 'Nothing was shared. You can close this page.' }}</p>
-    </div>
+    <section v-else-if="result" class="surface-panel device-sheet" role="status">
+      <h2 class="device-result-title" :class="result === 'approved' ? 'is-approved' : 'is-denied'">
+        {{ result === 'approved' ? 'The CLI is logged in' : 'Login denied' }}
+      </h2>
+      <p class="device-copy prose">
+        {{ result === 'approved' ? 'Go back to your terminal.' : 'Nothing was shared. You can close this page.' }}
+      </p>
+    </section>
 
-    <form v-else class="card device-card" @submit.prevent="respond(true)">
-      <p>Signed in as <strong>{{ user.globalName || user.username }}</strong>.</p>
+    <form v-else class="surface-panel device-sheet" @submit.prevent="respond(true)">
+      <div class="device-account">
+        <img :src="user.avatar || '/images/default_avatar.png'" alt="" class="device-avatar">
+        <p class="device-account-text">Signed in as <strong>{{ user.globalName || user.username }}</strong>.</p>
+      </div>
+
       <div class="form-group">
-        <label for="device-code">Code shown by <code>modlist auth login</code></label>
+        <label for="device-code">Code shown by <code class="inline-code">modlist auth login</code></label>
         <input
           id="device-code"
           v-model="code"
@@ -39,10 +47,12 @@
         >
         <p class="form-help-text">Only continue if you started this login yourself. Someone who sends you a code is asking for your account.</p>
       </div>
-      <p v-if="error" class="text-danger" role="alert">{{ error }}</p>
+
+      <p v-if="error" class="callout callout-danger" role="alert">{{ error }}</p>
+
       <div class="device-actions">
         <button type="submit" class="btn btn-primary" :disabled="busy">Authorize</button>
-        <button type="button" class="btn btn-secondary" :disabled="busy" @click="respond(false)">Deny</button>
+        <button type="button" class="btn btn-ghost" :disabled="busy" @click="respond(false)">Deny</button>
       </div>
     </form>
   </div>
@@ -85,43 +95,103 @@ useSeoMeta({ title: 'Authorize the CLI - modlist.org', robots: 'noindex' })
 <style scoped>
 .device {
   width: 100%;
-  max-width: 560px;
+  max-width: 540px;
   margin: 0 auto;
   display: flex;
   flex-direction: column;
   gap: var(--space-xl);
 }
 
-.device-card {
+.device-sheet {
   display: flex;
   flex-direction: column;
   align-items: flex-start;
-  gap: var(--space-md);
+  gap: var(--space-lg);
 }
 
-.device-card p,
-.device-card h2 {
-  margin: 0;
+.device-loading {
+  align-items: center;
+  padding: var(--space-2xl) var(--space-lg);
 }
 
-.device-card .form-group {
+.device-sheet .form-group {
   width: 100%;
   margin: 0;
 }
 
-code,
-.device-code {
-  font-family: var(--font-outlier);
+.device-copy {
+  margin: 0;
+  color: var(--text-secondary);
+}
+
+.device-result-title.is-approved {
+  color: var(--success);
+}
+
+.device-result-title.is-denied {
+  color: var(--text);
+}
+
+.device-account {
+  display: flex;
+  align-items: center;
+  gap: var(--space-sm);
+  width: 100%;
+  padding-bottom: var(--space-md);
+  border-bottom: var(--rule-hair) solid var(--border);
+}
+
+.device-avatar {
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  object-fit: cover;
+  flex-shrink: 0;
+}
+
+.device-account-text {
+  margin: 0;
+  font-size: var(--text-sm);
+  color: var(--text-secondary);
+}
+
+.device-account-text strong {
+  color: var(--text);
+  font-weight: 600;
+}
+
+.inline-code {
+  font-family: var(--font-mono);
+  font-size: var(--text-sm);
+  color: var(--text);
+  background: var(--surface-2);
+  border: var(--rule-hair) solid var(--border);
+  border-radius: var(--radius-xs);
+  padding: 1px 6px;
 }
 
 .device-code {
-  font-size: var(--text-xl);
-  letter-spacing: 0.15em;
+  width: 100%;
+  height: 56px;
+  font-family: var(--font-mono);
+  font-size: var(--text-heading);
+  font-weight: 700;
+  letter-spacing: 0.18em;
+  text-align: center;
   text-transform: uppercase;
 }
 
 .device-actions {
   display: flex;
+  align-items: center;
   gap: var(--space-xs);
+  width: 100%;
+}
+
+@media (max-width: 480px) {
+  .device-actions {
+    flex-direction: column;
+    align-items: stretch;
+  }
 }
 </style>

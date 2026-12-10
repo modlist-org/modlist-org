@@ -14,7 +14,7 @@
       </header>
 
       <!-- One-time issued token banner -->
-      <section v-if="issuedToken" class="card token-callout" role="status">
+      <section v-if="issuedToken" class="callout callout-info token-callout" role="status">
         <div class="token-callout-head">
           <div>
             <h2>{{ t('bots.token_issued_title', { name: issuedToken.botName }) }}</h2>
@@ -41,7 +41,10 @@
           <!-- Owner -> Child bots tree -->
           <section class="section">
             <div class="section-head">
-              <h2 class="section-title">{{ t('bots.my_bots') }} <span class="count">{{ myBots.length }}</span></h2>
+              <h2 class="section-title">
+                {{ t('bots.my_bots') }}
+                <span class="count">{{ myBots.length }}</span>
+              </h2>
             </div>
 
             <!-- Parent identity + inherited permissions strip -->
@@ -51,7 +54,7 @@
                 <div class="owner-line">
                   <strong>{{ user.globalName || user.username }}</strong>
                   <span class="handle">@{{ user.username }}</span>
-                  <span class="badge badge-admin">{{ t('profile.role_admin') }}</span>
+                  <span class="status-pill badge-admin">{{ t('profile.role_admin') }}</span>
                 </div>
                 <p class="owner-inherits">{{ t('bots.inheritance_summary') }}</p>
               </div>
@@ -61,8 +64,8 @@
               <div class="spinner" />
             </div>
 
-            <div v-else-if="myBots.length > 0" class="bot-list">
-              <article v-for="bot in myBots" :key="bot._id" class="bot-row">
+            <div v-else-if="myBots.length > 0" class="rule-list bot-list">
+              <article v-for="bot in myBots" :key="bot._id" class="rule-row bot-row">
                 <div class="bot-row-top">
                   <div class="bot-identity">
                     <img :src="bot.avatar || '/images/default_avatar.png'" alt="" class="bot-avatar" @error="onAvatarError">
@@ -71,14 +74,13 @@
                         <span class="bot-display">{{ bot.globalName || bot.username }}</span>
                         <BotMark :owner="bot.owner" />
                         <VerifiedMark v-if="bot.isVerifiedDeveloper" v-tooltip="t('mod.details.verified_source')" />
-                      </div>
-                      <span class="bot-sub">@{{ bot.username }} · <span class="mono">{{ bot.discordId }}</span></span>
-                      <span class="bot-parent-line">
-                        {{ t('bot.automated_by', { owner: bot.owner?.globalName || `@${bot.owner?.username}` }) }}
-                        ·
-                        <span :class="bot.hasToken ? 'status-active' : 'status-revoked'">
+                        <span class="status-pill" :class="bot.hasToken ? 'status-success' : 'status-danger'">
                           {{ bot.hasToken ? t('bots.token_active') : t('bots.token_revoked') }}
                         </span>
+                      </div>
+                      <span class="bot-sub">@{{ bot.username }} · <span class="num">{{ bot.discordId }}</span></span>
+                      <span class="bot-parent-line">
+                        {{ t('bot.automated_by', { owner: bot.owner?.globalName || `@${bot.owner?.username}` }) }}
                       </span>
                     </div>
                   </div>
@@ -96,17 +98,17 @@
                     <button type="button" class="btn btn-secondary btn-sm" :disabled="busyId === bot._id" @click="toggleSync(bot._id)">
                       {{ t('bots.sync_discord') }}
                     </button>
-                    <button type="button" class="btn btn-danger btn-sm" :disabled="busyId === bot._id" @click="deleteBot(bot)">
+                    <button type="button" class="btn btn-danger-outline btn-sm" :disabled="busyId === bot._id" @click="deleteBot(bot)">
                       {{ t('bots.delete') }}
                     </button>
                   </div>
                 </div>
 
-                <!-- Active permission badges summary -->
+                <!-- Active permissions typographic summary (no decorative chip clutter) -->
                 <div class="bot-scopes">
-                  <template v-if="bot.permissions.length > 0">
-                    <span v-for="perm in bot.permissions" :key="perm" class="scope-pill">{{ t(`bots.perm.${perm}.label`) }}</span>
-                  </template>
+                  <span v-if="bot.permissions.length > 0" class="scope-text">
+                    {{ bot.permissions.map((perm) => t(`bots.perm.${perm}.label`)).join(' · ') }}
+                  </span>
                   <span v-else class="scope-empty">{{ t('bots.perm_none') }}</span>
                 </div>
 
@@ -155,10 +157,13 @@
           <!-- Other admins' bots (transparency for platform admins) -->
           <section v-if="otherBots.length > 0" class="section">
             <div class="section-head">
-              <h2 class="section-title">{{ t('bots.other_bots') }} <span class="count">{{ otherBots.length }}</span></h2>
+              <h2 class="section-title">
+                {{ t('bots.other_bots') }}
+                <span class="count">{{ otherBots.length }}</span>
+              </h2>
             </div>
-            <div class="bot-list">
-              <article v-for="bot in otherBots" :key="bot._id" class="bot-row">
+            <div class="rule-list bot-list">
+              <article v-for="bot in otherBots" :key="bot._id" class="rule-row bot-row">
                 <div class="bot-row-top">
                   <div class="bot-identity">
                     <img :src="bot.avatar || '/images/default_avatar.png'" alt="" class="bot-avatar" @error="onAvatarError">
@@ -166,19 +171,18 @@
                       <div class="bot-name-line">
                         <span class="bot-display">{{ bot.globalName || bot.username }}</span>
                         <BotMark :owner="bot.owner" />
-                      </div>
-                      <span class="bot-sub">@{{ bot.username }} · <span class="mono">{{ bot.discordId }}</span></span>
-                      <span class="bot-parent-line">
-                        {{ t('bot.automated_by', { owner: bot.owner?.globalName || `@${bot.owner?.username || 'unknown'}` }) }}
-                        ·
-                        <span :class="bot.ownerActive && bot.hasToken ? 'status-active' : 'status-revoked'">
+                        <span class="status-pill" :class="bot.ownerActive && bot.hasToken ? 'status-success' : 'status-danger'">
                           {{ !bot.ownerActive ? t('bots.owner_inactive') : (bot.hasToken ? t('bots.token_active') : t('bots.token_revoked')) }}
                         </span>
+                      </div>
+                      <span class="bot-sub">@{{ bot.username }} · <span class="num">{{ bot.discordId }}</span></span>
+                      <span class="bot-parent-line">
+                        {{ t('bot.automated_by', { owner: bot.owner?.globalName || `@${bot.owner?.username || 'unknown'}` }) }}
                       </span>
                     </div>
                   </div>
                   <div v-if="!bot.ownerActive" class="bot-actions">
-                    <button type="button" class="btn btn-danger btn-sm" :disabled="busyId === bot._id" @click="deleteBot(bot)">
+                    <button type="button" class="btn btn-danger-outline btn-sm" :disabled="busyId === bot._id" @click="deleteBot(bot)">
                       {{ t('bots.delete') }}
                     </button>
                   </div>
@@ -209,9 +213,9 @@ curl -X POST {{ siteOrigin }}/api/mods/&lt;slug&gt;/versions \
 
         <!-- Register a new Discord bot -->
         <aside class="bots-aside">
-          <form class="card register-card" @submit.prevent="registerBot">
-            <h2 class="card-title">{{ t('bots.register_title') }}</h2>
-            <p class="card-desc">{{ t('bots.register_desc') }}</p>
+          <form class="surface-panel register-panel" @submit.prevent="registerBot">
+            <h2 class="panel-title">{{ t('bots.register_title') }}</h2>
+            <p class="panel-desc">{{ t('bots.register_desc') }}</p>
 
             <div class="form-group">
               <label for="discord-bot-token">{{ t('bots.discord_token_label') }}</label>
@@ -230,7 +234,7 @@ curl -X POST {{ siteOrigin }}/api/mods/&lt;slug&gt;/versions \
             <div class="form-group">
               <span class="perm-group-label">{{ t('bots.initial_permissions') }}</span>
               <div class="register-perms">
-                <label v-for="perm in BOT_PERMISSIONS" :key="perm" class="perm-check perm-check-compact">
+                <label v-for="perm in BOT_PERMISSIONS" :key="perm" class="perm-check">
                   <input
                     v-model="registerPermissions"
                     type="checkbox"
@@ -244,7 +248,7 @@ curl -X POST {{ siteOrigin }}/api/mods/&lt;slug&gt;/versions \
               </div>
             </div>
 
-            <p v-if="formError" class="text-danger" role="alert">{{ formError }}</p>
+            <p v-if="formError" class="text-danger form-err" role="alert">{{ formError }}</p>
 
             <button type="submit" class="btn btn-primary" :disabled="submitting">
               {{ submitting ? t('bots.registering') : t('bots.register_submit') }}
@@ -254,7 +258,7 @@ curl -X POST {{ siteOrigin }}/api/mods/&lt;slug&gt;/versions \
       </div>
     </template>
 
-    <div v-else class="card denied">
+    <div v-else class="surface-panel denied">
       <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="11" width="16" height="10" rx="2" /><path d="M8 11V7a4 4 0 0 1 8 0v4" /></svg>
       <h2>{{ t('admin.access_denied_title') }}</h2>
       <p>{{ t('bots.access_denied_desc') }}</p>
@@ -489,7 +493,7 @@ useSeoMeta({ title: () => `${t('bots.title')} - modlist.org`, robots: 'noindex' 
 .bots-page {
   display: flex;
   flex-direction: column;
-  gap: 24px;
+  gap: var(--space-lg);
 }
 
 .loading-state,
@@ -497,49 +501,62 @@ useSeoMeta({ title: () => `${t('bots.title')} - modlist.org`, robots: 'noindex' 
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 12px;
-  padding: 48px 0;
+  gap: var(--space-sm);
+  padding: var(--space-2xl) 0;
   color: var(--text-secondary);
+}
+
+.num {
+  font-variant-numeric: tabular-nums;
 }
 
 .bots-layout {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) 340px;
-  gap: 32px;
+  grid-template-columns: minmax(0, 1fr) 360px;
+  gap: var(--space-xl);
   align-items: start;
 }
 
 .bots-main {
   display: flex;
   flex-direction: column;
-  gap: 32px;
+  gap: var(--space-xl);
+  min-width: 0;
+}
+
+.bots-aside {
   min-width: 0;
 }
 
 .section {
   display: flex;
   flex-direction: column;
-  gap: 16px;
+  gap: var(--space-md);
 }
 
 .section-title {
+  display: flex;
+  align-items: baseline;
+  gap: var(--space-xs);
   margin: 0;
-  font-size: 18px;
-  font-weight: 800;
+  font-size: var(--text-heading);
+  font-weight: 700;
+  letter-spacing: -0.02em;
   color: var(--text);
 }
 
 .count {
-  margin-left: 6px;
+  font-size: var(--text-sm);
+  font-weight: 600;
+  color: var(--text-tertiary);
   font-variant-numeric: tabular-nums;
 }
 
 .owner-strip {
   display: flex;
   align-items: center;
-  gap: 14px;
-  padding-bottom: 16px;
-  border-bottom: 1px solid var(--border);
+  gap: var(--space-md);
+  padding-bottom: var(--space-md);
 }
 
 .owner-avatar {
@@ -548,59 +565,55 @@ useSeoMeta({ title: () => `${t('bots.title')} - modlist.org`, robots: 'noindex' 
   border-radius: 50%;
   object-fit: cover;
   flex-shrink: 0;
+  background: var(--surface);
 }
 
 .owner-meta {
   min-width: 0;
   display: flex;
   flex-direction: column;
-  gap: 4px;
+  gap: var(--space-2xs);
 }
 
 .owner-line {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: var(--space-xs);
   flex-wrap: wrap;
 }
 
 .handle {
   color: var(--text-secondary);
-  font-size: 13px;
+  font-size: var(--text-sm);
 }
 
 .owner-inherits {
   margin: 0;
   color: var(--text-secondary);
-  font-size: 13px;
+  font-size: var(--text-sm);
   line-height: 1.5;
-}
-
-.bot-list {
-  display: flex;
-  flex-direction: column;
+  max-width: 65ch;
 }
 
 .bot-row {
   display: flex;
   flex-direction: column;
-  gap: 12px;
-  padding: 16px 0;
-  border-bottom: 1px solid var(--border);
+  gap: var(--space-sm);
+  padding: var(--space-md) 0;
 }
 
 .bot-row-top {
   display: flex;
-  align-items: center;
+  align-items: flex-start;
   justify-content: space-between;
-  gap: 16px;
+  gap: var(--space-md);
   flex-wrap: wrap;
 }
 
 .bot-identity {
   display: flex;
   align-items: center;
-  gap: 14px;
+  gap: var(--space-md);
   min-width: 0;
 }
 
@@ -610,7 +623,7 @@ useSeoMeta({ title: () => `${t('bots.title')} - modlist.org`, robots: 'noindex' 
   border-radius: 50%;
   object-fit: cover;
   flex-shrink: 0;
-  background: var(--surface-2);
+  background: var(--surface);
 }
 
 .bot-names {
@@ -623,111 +636,87 @@ useSeoMeta({ title: () => `${t('bots.title')} - modlist.org`, robots: 'noindex' 
 .bot-name-line {
   display: flex;
   align-items: center;
-  gap: 6px;
+  gap: var(--space-xs);
   flex-wrap: wrap;
 }
 
 .bot-display {
-  font-size: 16px;
-  font-weight: 800;
+  font-size: var(--text-body);
+  font-weight: 700;
   color: var(--text);
 }
 
 .bot-sub,
 .bot-parent-line {
-  font-size: 13px;
+  font-size: var(--text-sm);
   color: var(--text-secondary);
-}
-
-.mono {
-  font-family: var(--font-outlier);
-  font-size: 12px;
-}
-
-.status-active {
-  color: var(--success);
-  font-weight: 600;
-}
-
-.status-revoked {
-  color: var(--danger);
-  font-weight: 600;
+  overflow-wrap: anywhere;
 }
 
 .bot-actions {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: var(--space-xs);
   flex-wrap: wrap;
 }
 
 .bot-scopes {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  flex-wrap: wrap;
-  padding-left: 62px;
+  padding-left: 64px;
 }
 
-.scope-pill {
-  display: inline-flex;
-  align-items: center;
-  height: 22px;
-  padding: 0 8px;
-  border-radius: 4px;
-  background: var(--surface-2);
+.scope-text {
+  font-size: var(--text-sm);
   color: var(--text-secondary);
-  font-size: 12px;
-  font-weight: 600;
+  line-height: 1.5;
 }
 
 .scope-empty {
-  font-size: 12px;
+  font-size: var(--text-sm);
   color: var(--text-tertiary);
 }
 
 .access-panel {
   display: flex;
   flex-direction: column;
-  gap: 14px;
-  margin-left: 62px;
-  padding: 16px;
-  border-radius: var(--radius-lg);
-  background: var(--surface);
+  gap: var(--space-md);
+  margin-left: 64px;
+  padding: var(--space-md);
+  border-left: 2px solid var(--accent);
+  border-radius: 0 var(--radius-sm) var(--radius-sm) 0;
+  background: var(--bg-elev);
 }
 
 .access-grid {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 10px 16px;
+  gap: var(--space-sm) var(--space-md);
 }
 
 .perm-group-label {
   display: block;
-  margin-bottom: 8px;
-  font-size: 13px;
-  font-weight: 700;
-  color: var(--text);
+  margin-bottom: var(--space-xs);
+  font-size: var(--text-sm);
+  font-weight: 600;
+  color: var(--text-secondary);
 }
 
 .register-perms {
   display: flex;
   flex-direction: column;
-  gap: 8px;
+  gap: var(--space-sm);
 }
 
 .perm-check {
   display: flex;
   align-items: flex-start;
-  gap: 10px;
+  gap: var(--space-sm);
   cursor: pointer;
 }
 
 .perm-check input[type="checkbox"] {
   width: 16px;
   height: 16px;
-  margin-top: 2px;
-  accent-color: var(--accent);
+  margin-top: 3px;
   flex-shrink: 0;
   cursor: pointer;
 }
@@ -744,24 +733,20 @@ useSeoMeta({ title: () => `${t('bots.title')} - modlist.org`, robots: 'noindex' 
   align-items: center;
   gap: 6px;
   flex-wrap: wrap;
-  font-size: 13px;
-  font-weight: 700;
+  font-size: var(--text-sm);
+  font-weight: 600;
   color: var(--text);
 }
 
 .perm-check-text span {
-  font-size: 12px;
-  line-height: 1.4;
+  font-size: var(--text-compact);
+  line-height: 1.45;
   color: var(--text-secondary);
 }
 
-.perm-check-compact .perm-check-text span {
-  font-size: 11.5px;
-}
-
 .perm-code {
-  font-family: var(--font-outlier);
-  font-size: 11px;
+  font-family: var(--font-mono);
+  font-size: var(--text-compact);
   font-weight: 500;
   color: var(--text-tertiary);
 }
@@ -769,26 +754,32 @@ useSeoMeta({ title: () => `${t('bots.title')} - modlist.org`, robots: 'noindex' 
 .access-actions {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: var(--space-xs);
 }
 
 .sync-form {
   display: flex;
   align-items: center;
-  gap: 8px;
-  padding-left: 62px;
+  gap: var(--space-xs);
+  margin-left: 64px;
+  padding: var(--space-sm) var(--space-md);
+  border-left: 2px solid var(--border-strong);
+  border-radius: 0 var(--radius-sm) var(--radius-sm) 0;
+  background: var(--bg-elev);
   flex-wrap: wrap;
 }
 
 .sync-form input {
   flex: 1;
-  min-width: 220px;
+  min-width: 200px;
+  font-size: var(--text-sm);
 }
 
 .empty-block {
-  padding: 24px 0;
+  padding: var(--space-lg) 0;
+  border-top: var(--rule-hair) solid var(--border);
   color: var(--text-secondary);
-  font-size: 14px;
+  font-size: var(--text-body);
 }
 
 .empty-block p {
@@ -796,121 +787,132 @@ useSeoMeta({ title: () => `${t('bots.title')} - modlist.org`, robots: 'noindex' 
 }
 
 .token-callout {
-  display: flex;
   flex-direction: column;
-  gap: 12px;
-  border: 1px solid var(--accent-border);
+  align-items: stretch;
+  gap: var(--space-sm);
+  padding: var(--space-md);
 }
 
 .token-callout-head {
   display: flex;
   align-items: flex-start;
   justify-content: space-between;
-  gap: 12px;
+  gap: var(--space-sm);
 }
 
 .token-callout h2 {
-  margin: 0 0 4px;
-  font-size: 16px;
-  font-weight: 800;
+  margin: 0 0 var(--space-2xs);
+  font-size: var(--text-body);
+  font-weight: 700;
+  color: var(--text);
 }
 
 .token-callout-warn {
   margin: 0;
-  font-size: 13px;
+  font-size: var(--text-sm);
   color: var(--warning);
 }
 
 .token-row {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: var(--space-xs);
+  min-width: 0;
 }
 
 .code-line {
   flex: 1;
   min-width: 0;
   margin: 0;
-  padding: 10px 12px;
-  border-radius: var(--radius);
-  background: var(--surface-2);
+  padding: 10px var(--space-sm);
+  border-radius: var(--radius-sm);
+  background: var(--bg);
   color: var(--text);
-  font-family: var(--font-outlier);
-  font-size: 13px;
+  font-family: var(--font-mono);
+  font-size: var(--text-sm);
   overflow-x: auto;
 }
 
 .code-muted {
   color: var(--text-secondary);
-  font-size: 12px;
+  font-size: var(--text-compact);
 }
 
-.register-card {
+.register-panel {
   display: flex;
   flex-direction: column;
-  gap: 16px;
+  gap: var(--space-md);
 }
 
-.card-title {
+.panel-title {
   margin: 0;
-  font-size: 18px;
-  font-weight: 800;
+  font-size: var(--text-heading);
+  font-weight: 700;
+  letter-spacing: -0.02em;
 }
 
-.card-desc {
+.panel-desc {
   margin: 0;
   color: var(--text-secondary);
-  font-size: 13px;
-  line-height: 1.5;
+  font-size: var(--text-sm);
+  line-height: 1.55;
 }
 
-.register-card .form-group {
+.register-panel .form-group {
   margin: 0;
+}
+
+.form-err {
+  margin: 0;
+  font-size: var(--text-sm);
 }
 
 .auth-guide {
-  padding-top: 8px;
-  border-top: 1px solid var(--border);
+  padding-top: var(--space-lg);
+  border-top: var(--rule-hair) solid var(--border);
 }
 
 .guide-lead {
   margin: 0;
   color: var(--text-secondary);
-  font-size: 14px;
+  font-size: var(--text-body);
   line-height: 1.6;
+  max-width: 65ch;
 }
 
 .guide-code {
   margin: 0;
-  padding: 14px 16px;
-  border-radius: var(--radius);
-  background: var(--surface);
+  padding: var(--space-md);
+  border-radius: var(--radius-sm);
+  background: var(--bg-elev);
+  border: var(--rule-hair) solid var(--border);
   color: var(--text);
-  font-family: var(--font-outlier);
-  font-size: 12.5px;
+  font-family: var(--font-mono);
+  font-size: var(--text-compact);
   line-height: 1.6;
   overflow-x: auto;
 }
 
 .guide-rules {
   margin: 0;
-  padding-left: 18px;
+  padding-left: 20px;
   color: var(--text-secondary);
-  font-size: 13px;
+  font-size: var(--text-body);
   line-height: 1.6;
+  max-width: 65ch;
   display: flex;
   flex-direction: column;
-  gap: 4px;
+  gap: var(--space-2xs);
 }
 
 .denied {
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 12px;
+  gap: var(--space-sm);
   max-width: 480px;
-  margin: 40px auto;
-  padding: 40px 24px;
+  margin: var(--space-xl) auto;
+  padding: var(--space-2xl) var(--space-lg);
   text-align: center;
 }
 
@@ -927,12 +929,12 @@ useSeoMeta({ title: () => `${t('bots.title')} - modlist.org`, robots: 'noindex' 
 
 .denied p {
   color: var(--text-secondary);
-  margin-bottom: 8px;
+  margin-bottom: var(--space-xs);
 }
 
-@media (max-width: 920px) {
+@media (max-width: 960px) {
   .bots-layout {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
   }
 
   .bot-scopes,
@@ -942,12 +944,20 @@ useSeoMeta({ title: () => `${t('bots.title')} - modlist.org`, robots: 'noindex' 
     padding-left: 0;
   }
 
-  .access-panel {
-    padding: 16px;
+  .access-panel,
+  .sync-form {
+    padding: var(--space-md);
   }
 
   .access-grid {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@media (max-width: 480px) {
+  .token-row {
+    flex-direction: column;
+    align-items: stretch;
   }
 }
 </style>

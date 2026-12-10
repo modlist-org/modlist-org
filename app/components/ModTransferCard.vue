@@ -1,43 +1,54 @@
 <template>
-  <section v-if="canTransfer" class="card transfer-card">
-    <h2 class="transfer-title">{{ t('transfer.title') }}</h2>
-    <p class="form-help-text">{{ t('transfer.help') }}</p>
+  <section v-if="canTransfer" class="transfer-section">
+    <div class="transfer-rail">
+      <h2 class="transfer-title">{{ t('transfer.title') }}</h2>
+      <p class="form-help-text transfer-help">{{ t('transfer.help') }}</p>
+    </div>
 
-    <div class="transfer-row">
-      <label>{{ t('transfer.organization') }}</label>
-      <div class="transfer-inline">
-        <div class="transfer-dropdown">
-          <UIDropdown
-            v-model="orgChoice"
-            default-value=""
-            :values="orgValues"
-            :display="orgLabel"
-            disable-reset
-          />
+    <div class="transfer-fields">
+      <div class="transfer-row">
+        <label>{{ t('transfer.organization') }}</label>
+        <div class="transfer-inline">
+          <div class="transfer-dropdown">
+            <UIDropdown
+              v-model="orgChoice"
+              default-value=""
+              :values="orgValues"
+              :display="orgLabel"
+              :aria-label="t('transfer.organization')"
+              disable-reset
+            />
+          </div>
+          <button
+            type="button"
+            class="btn btn-secondary btn-sm"
+            :disabled="busy || orgChoice === (mod.organization?._id || '')"
+            @click="moveToOrg"
+          >
+            {{ t('transfer.move') }}
+          </button>
         </div>
-        <button type="button" class="btn btn-secondary btn-sm" :disabled="busy || orgChoice === (mod.organization?._id || '')" @click="moveToOrg">
-          {{ t('transfer.move') }}
-        </button>
       </div>
-    </div>
 
-    <div class="transfer-row">
-      <label>{{ t('transfer.to_user') }}</label>
-      <div v-if="mod.transferToUserId" class="callout callout-warning callout-sm transfer-pending">
-        <span>{{ t('transfer.pending') }}</span>
-        <button type="button" class="btn btn-ghost btn-sm" :disabled="busy" @click="send({ cancel: true })">{{ t('transfer.cancel') }}</button>
+      <div class="transfer-row">
+        <label>{{ t('transfer.to_user') }}</label>
+        <div v-if="mod.transferToUserId" class="callout callout-warning transfer-pending">
+          <span>{{ t('transfer.pending') }}</span>
+          <button type="button" class="btn btn-ghost btn-sm" :disabled="busy" @click="send({ cancel: true })">
+            {{ t('transfer.cancel') }}
+          </button>
+        </div>
+        <UserPicker v-else :exclude="[mod.authorId?._id || '']" :placeholder="t('transfer.search_user')" @pick="transferToUser" />
       </div>
-      <UserPicker v-else :exclude="[mod.authorId?._id || '']" :placeholder="t('transfer.search_user')" @pick="transferToUser" />
-    </div>
 
-    <p v-if="message" class="form-help-text">{{ message }}</p>
+      <p v-if="message" class="form-help-text transfer-message" role="status">{{ message }}</p>
+    </div>
   </section>
 </template>
 
 <script setup lang="ts">
 import { computed, onMounted, ref, watch } from 'vue'
 import { useI18n } from '#imports'
-import { UIDropdown } from 'overlayer-ui'
 import { useAuth } from '../composables/useAuth'
 import type { PickedUser } from './UserPicker.vue'
 
@@ -108,27 +119,50 @@ const transferToUser = (u: PickedUser) => {
 </script>
 
 <style scoped>
-.transfer-card {
+.transfer-section {
+  display: grid;
+  grid-template-columns: 220px minmax(0, 1fr);
+  gap: var(--space-md) var(--space-xl);
+  padding: var(--space-xl) 0 var(--space-md);
+  border-top: var(--rule-hair) solid var(--danger-border);
+}
+
+.transfer-rail {
   display: flex;
   flex-direction: column;
-  gap: 16px;
-  border-color: var(--danger, var(--border));
+  gap: var(--space-xs);
+  min-width: 0;
 }
 
 .transfer-title {
   margin: 0;
-  font-size: 18px;
+  font-size: var(--text-heading);
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  color: var(--danger);
+}
+
+.transfer-help {
+  margin: 0;
+}
+
+.transfer-fields {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-lg);
+  min-width: 0;
 }
 
 .transfer-row {
   display: flex;
   flex-direction: column;
-  gap: 8px;
+  gap: 6px;
 }
 
 .transfer-inline {
   display: flex;
-  gap: 8px;
+  align-items: center;
+  gap: var(--space-xs);
 }
 
 .transfer-dropdown {
@@ -137,9 +171,26 @@ const transferToUser = (u: PickedUser) => {
 }
 
 .transfer-pending {
-  display: flex;
-  align-items: center;
   justify-content: space-between;
-  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.transfer-message {
+  margin: 0;
+  color: var(--text-secondary);
+}
+
+@media (max-width: 768px) {
+  .transfer-section {
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--space-md);
+  }
+}
+
+@media (max-width: 480px) {
+  .transfer-inline {
+    flex-direction: column;
+    align-items: stretch;
+  }
 }
 </style>

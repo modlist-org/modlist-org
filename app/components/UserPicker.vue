@@ -7,11 +7,11 @@
       autocomplete="off"
       @input="search"
     >
-    <ul v-if="results.length > 0" class="user-picker-results">
-      <li v-for="u in results" :key="u._id">
+    <ul v-if="results.length > 0" class="user-picker-results" role="listbox">
+      <li v-for="u in results" :key="u._id" role="option" aria-selected="false">
         <button type="button" @click="pick(u)">
-          <img :src="u.avatar || '/images/default_avatar.png'" alt="">
-          <span>{{ u.globalName || u.username }}</span>
+          <img :src="u.avatar || '/images/default_avatar.png'" alt="" @error="onAvatarError">
+          <span class="user-picker-name">{{ u.globalName || u.username }}</span>
           <BotMark v-if="u.isBot" />
           <span class="user-picker-handle">@{{ u.username }}</span>
         </button>
@@ -61,11 +61,16 @@ const pick = (u: PickedUser) => {
   query.value = ''
   results.value = []
 }
+
+const onAvatarError = (e: Event) => {
+  (e.target as HTMLImageElement).src = '/images/default_avatar.png'
+}
 </script>
 
 <style scoped>
 .user-picker {
   position: relative;
+  min-width: 0;
 }
 
 .user-picker input {
@@ -74,47 +79,70 @@ const pick = (u: PickedUser) => {
 
 .user-picker-results {
   position: absolute;
-  z-index: 20;
-  top: calc(100% + 4px);
+  z-index: var(--z-dropdown);
+  top: calc(100% + 6px);
   left: 0;
   right: 0;
   margin: 0;
-  padding: 4px;
+  padding: var(--space-2xs);
   list-style: none;
-  border: 1px solid var(--border);
-  border-radius: var(--radius-sm);
-  background: var(--surface);
-  box-shadow: var(--shadow-sm);
+  border: var(--rule-hair) solid var(--border-strong);
+  border-radius: var(--radius-card);
+  background: var(--bg-elev);
+  box-shadow: var(--shadow-pop);
+  max-height: 240px;
+  overflow-y: auto;
 }
 
 .user-picker-results button {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: var(--space-xs);
   width: 100%;
-  padding: 8px 8px;
+  padding: 8px var(--space-sm);
   border: none;
-  border-radius: 6px;
+  border-radius: var(--radius-xs);
   background: transparent;
   color: var(--text);
   font: inherit;
-  font-size: 14px;
+  font-size: var(--text-sm);
   text-align: left;
   cursor: pointer;
+  transition: background-color var(--dur-fast) var(--ease-out);
 }
 
-.user-picker-results button:hover {
-  background: var(--surface-3);
+.user-picker-results button:hover,
+.user-picker-results button:focus-visible {
+  background: var(--surface-hover);
 }
 
 .user-picker-results img {
   width: 24px;
   height: 24px;
   border-radius: 50%;
+  object-fit: cover;
+  flex-shrink: 0;
+}
+
+.user-picker-name {
+  font-weight: 600;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .user-picker-handle {
   color: var(--text-tertiary);
-  font-size: 12px;
+  font-size: var(--text-sm);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .user-picker-results button {
+    transition: none;
+  }
 }
 </style>

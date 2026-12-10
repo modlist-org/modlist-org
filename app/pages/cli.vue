@@ -5,68 +5,84 @@
         <h1 class="page-title">{{ t('cli.title') }}</h1>
         <p class="page-subtitle">{{ t('cli.subtitle') }}</p>
       </div>
-      <div class="cli-actions">
-        <a href="https://crates.io/crates/modlist" target="_blank" rel="noopener" class="btn btn-secondary">
+      <div class="cli-links">
+        <a href="https://crates.io/crates/modlist" target="_blank" rel="noopener" class="btn btn-secondary btn-sm">
           <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16Z" /><path d="m3.3 7 8.7 5 8.7-5M12 22V12" /></svg>
           crates.io
         </a>
-        <a href="https://github.com/modlist-org/modlist-org-cli" target="_blank" rel="noopener" class="btn btn-secondary">
+        <a href="https://github.com/modlist-org/modlist-org-cli" target="_blank" rel="noopener" class="btn btn-secondary btn-sm">
           <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m8 7-5 5 5 5m8-10 5 5-5 5" /></svg>
           {{ t('cli.source_code') }}
         </a>
       </div>
     </header>
 
-    <section class="install card" aria-labelledby="install-title">
+    <section class="install surface-panel" aria-labelledby="install-title">
       <div class="install-head">
         <h2 id="install-title">{{ t('cli.install_title') }}</h2>
-        <div class="install-systems" role="group" :aria-label="t('cli.install_method')">
+        <div class="segmented" role="tablist" :aria-label="t('cli.install_method')">
           <button
             v-for="system in SYSTEMS"
             :key="system.id"
             type="button"
-            class="chip"
+            role="tab"
+            class="segmented-item"
             :class="{ active: system.id === current.id }"
-            :aria-pressed="system.id === current.id"
+            :aria-selected="system.id === current.id"
             @click="selected = system.id"
           >
             {{ system.label }}
           </button>
         </div>
       </div>
+
       <div class="install-line">
-        <pre class="install-command" tabindex="0"><code>{{ current.command }}</code></pre>
-        <button type="button" class="btn btn-primary btn-lg install-copy" @click="copy">{{ copied ? t('cli.copied') : t('cli.copy') }}</button>
+        <pre class="install-command" tabindex="0"><code><span class="install-prompt" aria-hidden="true">$ </span>{{ current.command }}</code></pre>
+        <button type="button" class="btn btn-primary install-copy" @click="copy">
+          {{ copied ? t('cli.copied') : t('cli.copy') }}
+        </button>
       </div>
+
       <p class="install-note" aria-live="polite">{{ copyFailed ? t('cli.copy_failed') : t(current.noteKey) }}</p>
     </section>
 
-    <section v-if="mods.length > 0" :aria-label="t('cli.example_output')">
+    <section v-if="mods.length > 0" class="cli-preview" :aria-label="t('cli.example_output')">
       <!-- The CLI itself speaks English only -->
       <div class="terminal" lang="en" tabindex="0">
-        <p class="terminal-prompt"><span aria-hidden="true">$ </span>modlist mod list --limit {{ mods.length }}</p>
-        <p class="terminal-muted">{{ mods.length < total ? `1–${mods.length} of ${total.toLocaleString('en-US')} mods` : `${mods.length} mods` }}</p>
+        <div class="terminal-head">
+          <p class="terminal-prompt"><span aria-hidden="true">$ </span>modlist mod list --limit {{ mods.length }}</p>
+          <p class="terminal-muted num">
+            {{ mods.length < total ? `1–${mods.length} of ${total.toLocaleString('en-US')} mods` : `${mods.length} mods` }}
+          </p>
+        </div>
         <ul class="terminal-rows">
           <li v-for="mod in mods" :key="mod.slug" class="terminal-row">
             <div class="terminal-edges">
-              <span><strong>{{ mod.name }}</strong><span v-if="mod.name.toLowerCase() !== mod.slug" class="terminal-muted">&nbsp; {{ mod.slug }}</span><span v-if="mod.isFeatured" class="terminal-featured">&nbsp; Featured</span></span>
-              <strong>{{ mod.downloads.toLocaleString('en-US') }}</strong>
+              <span>
+                <strong>{{ mod.name }}</strong>
+                <span v-if="mod.name.toLowerCase() !== mod.slug" class="terminal-muted">&nbsp; {{ mod.slug }}</span>
+                <span v-if="mod.isFeatured" class="terminal-featured">&nbsp; Featured</span>
+              </span>
+              <strong class="num">{{ mod.downloads.toLocaleString('en-US') }}</strong>
             </div>
             <div class="terminal-edges terminal-muted">
               <span>{{ authors(mod) }}</span>
-              <span v-if="mod.latestVersion">{{ versionLabel(mod.latestVersion.version) }}</span>
+              <span v-if="mod.latestVersion" class="num">{{ versionLabel(mod.latestVersion.version) }}</span>
             </div>
-            <div>{{ mod.summary }}</div>
-            <div><span class="terminal-accent">{{ games(mod) }}</span><span class="terminal-muted">{{ categories(mod) }}</span></div>
+            <div class="terminal-summary">{{ mod.summary }}</div>
+            <div>
+              <span class="terminal-accent">{{ games(mod) }}</span>
+              <span class="terminal-muted">{{ categories(mod) }}</span>
+            </div>
           </li>
         </ul>
       </div>
     </section>
 
-    <section aria-labelledby="commands-title">
-      <h2 id="commands-title" class="cli-title">{{ t('cli.commands_title') }}</h2>
-      <dl class="commands">
-        <div v-for="row in COMMANDS" :key="row.command" class="command">
+    <section class="cli-section" aria-labelledby="commands-title">
+      <h2 id="commands-title">{{ t('cli.commands_title') }}</h2>
+      <dl class="commands rule-list">
+        <div v-for="row in COMMANDS" :key="row.command" class="command rule-row">
           <dt><code>{{ row.command }}</code></dt>
           <dd>{{ t(row.aboutKey) }}</dd>
         </div>
@@ -74,9 +90,9 @@
     </section>
 
     <section class="project" aria-labelledby="project-title">
-      <div>
-        <h2 id="project-title" class="cli-title">{{ t('cli.project_title') }}</h2>
-        <p class="project-text">
+      <div class="project-copy">
+        <h2 id="project-title">{{ t('cli.project_title') }}</h2>
+        <p class="project-text prose">
           <template v-for="(part, i) in projectParts" :key="i">
             <code v-if="i % 2 === 1">{{ part }}</code>
             <template v-else>{{ part }}</template>
@@ -225,23 +241,17 @@ useSeoMeta({
   gap: var(--space-xl);
 }
 
-.cli-actions {
+.cli-links {
   display: flex;
+  align-items: center;
   gap: var(--space-xs);
   flex-wrap: wrap;
-}
-
-.cli-title {
-  margin: 0;
-  font-size: var(--text-xl);
-  font-weight: 800;
-  letter-spacing: -0.02em;
 }
 
 code,
 pre,
 .terminal {
-  font-family: var(--font-outlier);
+  font-family: var(--font-mono);
 }
 
 .install {
@@ -258,46 +268,47 @@ pre,
   flex-wrap: wrap;
 }
 
-.install-systems {
-  display: flex;
-  gap: var(--space-xs);
-  flex-wrap: wrap;
-}
-
-.install-systems .chip.active {
-  background: var(--accent-strong);
-  color: var(--color-accent-ink);
-}
-
 .install-line {
   display: flex;
+  align-items: stretch;
   gap: var(--space-xs);
 }
 
 .install-command {
   flex: 1;
   min-width: 0;
-  height: 52px;
+  min-height: 48px;
   margin: 0;
   padding: 0 var(--space-md);
-  box-sizing: border-box;
   display: flex;
   align-items: center;
   overflow-x: auto;
   border-radius: var(--radius-sm);
+  border: var(--rule-hair) solid var(--border-strong);
   background: var(--bg);
-  font-size: var(--text-md);
+  color: var(--text);
+  font-size: var(--text-sm);
   white-space: pre;
 }
 
+.install-prompt {
+  color: var(--accent);
+  user-select: none;
+}
+
 .install-copy {
-  min-width: 104px;
+  height: auto;
+  min-height: 48px;
+  min-width: 108px;
+  flex-shrink: 0;
 }
 
 .install-note {
   margin: 0;
+  max-width: 65ch;
   color: var(--text-secondary);
   font-size: var(--text-sm);
+  line-height: 1.55;
 }
 
 .terminal {
@@ -305,13 +316,20 @@ pre,
   overflow-x: auto;
   border-radius: var(--radius-lg);
   background: var(--bg-elev);
-  box-shadow: inset 0 0 0 var(--rule-hair) var(--border);
+  border: var(--rule-hair) solid var(--border-strong);
   font-size: var(--text-sm);
-  line-height: 1.6;
+  line-height: 1.65;
 }
 
 .terminal p {
   margin: 0;
+}
+
+.terminal-head {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3xs);
+  padding-bottom: var(--space-sm);
 }
 
 .terminal-prompt span,
@@ -328,14 +346,14 @@ pre,
 }
 
 .terminal-rows {
-  margin: var(--space-xs) 0 0;
+  margin: 0;
   padding: 0;
   list-style: none;
 }
 
 .terminal-row {
-  padding: var(--space-xs) 0;
-  border-top: var(--rule-hair) solid var(--border-strong);
+  padding: var(--space-sm) 0;
+  border-top: var(--rule-hair) solid var(--border);
   overflow-wrap: anywhere;
 }
 
@@ -349,49 +367,69 @@ pre,
   gap: var(--space-md);
 }
 
+.terminal-summary {
+  color: var(--text-secondary);
+}
+
+.cli-section {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-md);
+}
+
 .commands {
-  margin: var(--space-md) 0 0;
+  margin: 0;
 }
 
 .command {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr);
   gap: var(--space-2xs) var(--space-lg);
-  padding: var(--space-sm) 0;
-  border-top: var(--rule-hair) solid var(--border);
-}
-
-.command:last-child {
-  border-bottom: var(--rule-hair) solid var(--border);
+  padding: var(--space-sm) var(--space-2xs);
+  align-items: baseline;
 }
 
 .command dt {
+  color: var(--text);
   font-size: var(--text-sm);
   overflow-wrap: anywhere;
 }
 
 .command dd {
   margin: 0;
+  max-width: 65ch;
   color: var(--text-secondary);
   font-size: var(--text-sm);
+  line-height: 1.55;
 }
 
 .project {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  grid-template-columns: minmax(0, 1.1fr) minmax(0, 0.9fr);
   align-items: start;
   gap: var(--space-lg);
+  padding-top: var(--space-xl);
+  border-top: var(--rule-hair) solid var(--border);
+}
+
+.project-copy {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-sm);
 }
 
 .project-text {
-  margin: var(--space-xs) 0 0;
+  margin: 0;
   color: var(--text-secondary);
-  line-height: 1.6;
 }
 
 .project-text code {
   color: var(--text);
   font-size: var(--text-sm);
+  background: var(--surface-2);
+  border: var(--rule-hair) solid var(--border);
+  border-radius: var(--radius-xs);
+  padding: 1px 6px;
 }
 
 .project-file {
@@ -399,27 +437,32 @@ pre,
   padding: var(--space-md) var(--space-lg);
   overflow-x: auto;
   border-radius: var(--radius-lg);
-  background: var(--surface);
+  border: var(--rule-hair) solid var(--border);
+  background: var(--bg-elev);
+  color: var(--text);
   font-size: var(--text-sm);
-  line-height: 1.7;
+  line-height: 1.75;
 }
 
 @media (max-width: 640px) {
   .install-line {
     flex-direction: column;
   }
+
   .install-command {
-    flex: none;
-    height: auto;
-    min-height: 52px;
     padding: var(--space-sm) var(--space-md);
-    font-size: var(--text-sm);
     white-space: pre-wrap;
     overflow-wrap: anywhere;
   }
+
+  .install-copy {
+    width: 100%;
+  }
+
   .terminal {
     padding: var(--space-md);
   }
+
   .command,
   .project {
     grid-template-columns: minmax(0, 1fr);

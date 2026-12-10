@@ -4,7 +4,8 @@
     class="bot-mark"
     role="img"
     :aria-label="tooltip"
-  >BOT</span>
+    tabindex="0"
+  >Bot</span>
 </template>
 
 <script setup lang="ts">
@@ -28,14 +29,14 @@ const tooltip = computed(() =>
 .bot-mark {
   display: inline-flex;
   align-items: center;
-  height: 18px;
-  padding: 0 5px;
-  border-radius: 4px;
+  height: 22px;
+  padding: 0 7px;
+  border-radius: var(--radius-xs);
   background: var(--accent-soft);
+  border: var(--rule-hair) solid var(--accent-border);
   color: var(--accent);
-  font-size: 10px;
-  font-weight: 800;
-  letter-spacing: 0.04em;
+  font-size: var(--text-compact);
+  font-weight: 700;
   line-height: 1;
   vertical-align: middle;
   flex-shrink: 0;

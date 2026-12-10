@@ -1,13 +1,14 @@
 <template>
   <div class="home">
-    <section class="hero">
-      <div class="hero-head">
-        <h1 class="hero-title">{{ t('subtitle') }}</h1>
-        <p class="hero-subtitle">{{ t('home.hero_subtitle') }}</p>
+    <header class="index-head">
+      <div class="index-head-copy">
+        <h1 class="page-title">{{ t('subtitle') }}</h1>
+        <p class="page-subtitle">{{ t('home.hero_subtitle') }}</p>
       </div>
-      <div class="hero-actions">
-        <div class="hero-search">
-          <svg aria-hidden="true" class="hero-search-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7" /><path d="m20 20-3.5-3.5" /></svg>
+
+      <div class="index-head-controls">
+        <div class="index-search">
+          <svg aria-hidden="true" class="index-search-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7" /><path d="m20 20-3.5-3.5" /></svg>
           <input
             v-model="searchQuery"
             type="search"
@@ -17,27 +18,31 @@
             @input="debouncedFetch"
           >
         </div>
-        <a href="https://neoumm.modlist.org" target="_blank" rel="noopener" class="hero-app-link">
+        <a href="https://neoumm.modlist.org" target="_blank" rel="noopener" class="index-app-link">
           <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 15V3m0 12-4-4m4 4 4-4M2 17l.62 2.48A2 2 0 0 0 4.56 21h14.88a2 2 0 0 0 1.94-1.52L22 17" /></svg>
-          {{ t('home.get_app') }}
+          <span>{{ t('home.get_app') }}</span>
         </a>
       </div>
-    </section>
+    </header>
 
     <div class="browse">
-      <aside class="filters" :class="{ open: filtersOpen }">
+      <aside id="catalogue-filters" class="filters" :class="{ open: filtersOpen }">
         <div class="filter-section">
           <h2 class="filter-title">{{ t('filter.game') }}</h2>
           <UIToggle
             :model-value="isAllGamesActive"
             :default-value="true"
             :label="t('games.all')"
-            :font-size="14"
             disable-reset
             @update:model-value="selectAllGames"
           />
           <div v-if="GAMES.length > GAME_SEARCH_THRESHOLD" class="filter-search">
-            <input v-model="gameFilterQuery" type="search" :placeholder="t('submit.game_search_placeholder')">
+            <input
+              v-model="gameFilterQuery"
+              type="search"
+              :placeholder="t('submit.game_search_placeholder')"
+              :aria-label="t('submit.game_search_placeholder')"
+            >
           </div>
           <div class="filter-scroll">
             <UIToggle
@@ -46,14 +51,13 @@
               :model-value="isGameActive(game)"
               :default-value="false"
               :label="getGameLabelOnly(game)"
-              :font-size="14"
               disable-reset
               @update:model-value="toggleGame(game)"
             />
           </div>
         </div>
 
-        <div class="filter-section">
+        <div class="filter-section filter-section-ruled">
           <h2 class="filter-title">{{ t('filter.category') }}</h2>
           <UIToggle
             v-for="cat in CATEGORY_FILTERS"
@@ -61,22 +65,29 @@
             :model-value="isCategoryActive(cat)"
             :default-value="cat === 'all'"
             :label="getCategoryLabelOnly(cat)"
-            :font-size="14"
             disable-reset
             @update:model-value="selectCategory(cat)"
           />
         </div>
 
-        <button v-if="hasActiveFilters" type="button" class="btn btn-ghost btn-sm" style="align-self: flex-start;" @click="clearFilters">
+        <button v-if="hasActiveFilters" type="button" class="btn btn-ghost btn-sm filter-clear-btn" @click="clearFilters">
           {{ t('home.clear_filters') }}
         </button>
       </aside>
 
       <section class="results">
         <div class="results-toolbar">
-          <button type="button" class="btn btn-secondary btn-sm filters-toggle" @click="filtersOpen = !filtersOpen">
+          <button
+            type="button"
+            class="btn btn-secondary btn-sm filters-toggle"
+            :class="{ 'has-filters': hasActiveFilters }"
+            :aria-expanded="filtersOpen"
+            aria-controls="catalogue-filters"
+            @click="filtersOpen = !filtersOpen"
+          >
             <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 6h16M7 12h10M10 18h4" /></svg>
-            {{ t('home.filters') }}
+            <span>{{ t('home.filters') }}</span>
+            <span v-if="activeFilterCount > 0" class="filters-toggle-count">{{ activeFilterCount }}</span>
           </button>
           <span class="results-count">{{ loadingMods ? '' : t('home.results', { count: totalMods }) }}</span>
           <div class="sort-box">
@@ -90,23 +101,27 @@
           </div>
         </div>
 
-        <div v-if="loadingMods" class="mods-grid" aria-busy="true">
-          <div v-for="n in 6" :key="n" class="mod-card mod-card-skeleton">
+        <div v-if="loadingMods" class="rule-list mods-list" aria-busy="true">
+          <div v-for="n in 6" :key="n" class="rule-row mod-row mod-row-skeleton">
             <div class="skeleton mod-logo" />
             <div class="mod-info">
-              <div class="skeleton" style="width: 40%; height: 20px;" />
-              <div class="skeleton" style="width: 80%; height: 14px;" />
+              <div class="skeleton skeleton-title" />
+              <div class="skeleton skeleton-line" />
+              <div class="skeleton skeleton-meta" />
+            </div>
+            <div class="mod-stats">
+              <div class="skeleton skeleton-stat" />
             </div>
           </div>
         </div>
 
         <template v-else-if="mods.length > 0">
-          <div class="mods-grid">
+          <div class="rule-list mods-list">
             <NuxtLink
               v-for="mod in mods"
               :key="mod._id"
               :to="`/mods/${mod.slug}`"
-              class="mod-card"
+              class="rule-row rule-row-interactive mod-row"
               :class="{ featured: mod.isFeatured }"
             >
               <div class="mod-logo">
@@ -117,31 +132,37 @@
               <div class="mod-info">
                 <div class="mod-heading">
                   <h3 class="mod-name">{{ mod.name }}</h3>
-                  <span v-if="mod.isFeatured" class="badge badge-featured">{{ t('sort.featured', 'Featured') }}</span>
-                  <span v-if="!mod.isApproved" class="badge badge-pending">{{ t('mod.details.pending_approval') }}</span>
-                </div>
-
-                <div class="mod-authors">
-                  <div class="avatar-stack">
-                    <OrgAvatar v-if="mod.organization" :name="mod.organization.name" :logo="mod.organization.logo" :size="18" />
-                    <img
-                      v-for="person in creditedPeople(mod).slice(0, mod.organization ? 2 : 3)"
-                      :key="person._id"
-                      :src="person.avatar || '/images/default_avatar.png'"
-                      alt=""
-                      @error="onAvatarError"
-                    >
-                  </div>
-                  <span class="mod-author-names" :title="getFullAuthorsText(mod)">{{ getAuthorsText(mod) }}</span>
-                  <svg v-if="!mod.organization && mod.authorId?.isVerifiedDeveloper" v-tooltip="t('mod.details.verified_source')" class="verified-mark" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" role="img" :aria-label="t('mod.details.verified_source')"><path d="m5 12 5 5 9-10" /></svg>
+                  <span v-if="mod.isFeatured" class="status-pill badge-featured">{{ t('sort.featured', 'Featured') }}</span>
+                  <span v-if="!mod.isApproved" class="status-pill badge-pending">{{ t('mod.details.pending_approval') }}</span>
                 </div>
 
                 <p class="mod-summary">{{ localizedText(mod, locale).summary }}</p>
 
-                <div class="mod-meta">
-                  <span v-for="g in modGames(mod)" :key="g" class="badge badge-game">{{ getGameLabelOnly(g) }}</span>
-                  <span v-for="cat in mod.categories.slice(0, 3)" :key="cat" class="badge badge-category">{{ getCategoryLabelOnly(cat) }}</span>
-                  <span v-if="mod.categories.length > 3" class="badge badge-category">+{{ mod.categories.length - 3 }}</span>
+                <div class="mod-foot">
+                  <div class="mod-authors">
+                    <div class="avatar-stack">
+                      <OrgAvatar v-if="mod.organization" :name="mod.organization.name" :logo="mod.organization.logo" :size="18" />
+                      <img
+                        v-for="person in creditedPeople(mod).slice(0, mod.organization ? 2 : 3)"
+                        :key="person._id"
+                        :src="person.avatar || '/images/default_avatar.png'"
+                        alt=""
+                        @error="onAvatarError"
+                      >
+                    </div>
+                    <span class="mod-author-names" :title="getFullAuthorsText(mod)">{{ getAuthorsText(mod) }}</span>
+                    <svg v-if="!mod.organization && mod.authorId?.isVerifiedDeveloper" v-tooltip="t('mod.details.verified_source')" class="verified-mark" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" role="img" :aria-label="t('mod.details.verified_source')"><path d="m5 12 5 5 9-10" /></svg>
+                  </div>
+
+                  <span class="meta-sep" aria-hidden="true">/</span>
+
+                  <div class="meta-row mod-meta">
+                    <span class="mod-meta-games">{{ modGames(mod).map(getGameLabelOnly).join(', ') }}</span>
+                    <template v-if="mod.categories.length > 0">
+                      <span class="meta-sep" aria-hidden="true">&middot;</span>
+                      <span class="mod-meta-cats">{{ formatCategories(mod.categories) }}</span>
+                    </template>
+                  </div>
                 </div>
               </div>
 
@@ -190,7 +211,6 @@
 import { localizedText } from '../utils/locales'
 import { ref, onMounted, watch, computed } from 'vue'
 import { useI18n, useSeoMeta } from '#imports'
-import { UIDropdown, UIToggle } from 'overlayer-ui'
 import { creditedPeople } from '../utils/credits'
 import { GAME_IDS, gameLabelKey } from '../utils/games'
 
@@ -267,10 +287,10 @@ const getFallbackGradientStyle = (name: string) => {
   for (let i = 0; i < name.length; i++) {
     hash = name.charCodeAt(i) + ((hash << 5) - hash)
   }
-  
+
   const h1 = Math.abs(hash) % 360
   return {
-    backgroundColor: `oklch(45% 0.1 ${h1})`
+    backgroundColor: `oklch(42% 0.1 ${h1})`
   }
 }
 
@@ -382,11 +402,11 @@ const visiblePages = computed(() => {
   const maxVisible = 5
   let start = Math.max(1, currentPage.value - Math.floor(maxVisible / 2))
   const end = Math.min(totalPages.value, start + maxVisible - 1)
-  
+
   if (end - start + 1 < maxVisible) {
     start = Math.max(1, end - maxVisible + 1)
   }
-  
+
   for (let i = start; i <= end; i++) {
     range.push(i)
   }
@@ -403,16 +423,13 @@ const debouncedFetch = () => {
   }, 300)
 }
 
-
-
-
-
 const isCategoryActive = (cat: string) => {
   if (cat === 'all') return activeCategories.value.length === 0
   return activeCategories.value.includes(cat)
 }
 
 const hasActiveFilters = computed(() => activeGames.value.length > 0 || activeCategories.value.length > 0)
+const activeFilterCount = computed(() => activeGames.value.length + activeCategories.value.length)
 
 const clearFilters = () => {
   activeGames.value = []
@@ -431,8 +448,6 @@ const selectCategory = (cat: string) => {
     }
   }
 }
-
-
 
 watch([activeGames, activeCategories], () => {
   if (typeof window !== 'undefined') {
@@ -461,8 +476,6 @@ const modGames = (mod: { game: string; games?: string[] }) => mod.games?.length 
 
 const getGameLabelOnly = (game: string) => t(gameLabelKey(game))
 
-
-
 const getCategoryLabelOnly = (val: string) => {
   if (val === 'all') return t('categories.all')
   if (val === 'ui') return t('categories.ui')
@@ -473,7 +486,11 @@ const getCategoryLabelOnly = (val: string) => {
   return val
 }
 
-
+const formatCategories = (categories: string[]) => {
+  const shown = categories.slice(0, 3).map(getCategoryLabelOnly)
+  const extra = categories.length - shown.length
+  return extra > 0 ? `${shown.join(', ')} +${extra}` : shown.join(', ')
+}
 
 onMounted(() => {
   let hasChanges = false
@@ -494,7 +511,7 @@ onMounted(() => {
       }
     }
   }
-  
+
   if (!hasChanges) {
     fetchMods()
   }
@@ -505,112 +522,94 @@ onMounted(() => {
 .home {
   display: flex;
   flex-direction: column;
-  gap: var(--space-2xl);
+  gap: var(--space-lg);
 }
 
-/* Hero: Index posture, head then search stacked and centred, the mod index below it is the visual */
-.hero {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  text-align: center;
-  gap: var(--space-xl);
-  padding: var(--space-xl) 0 var(--space-xl);
+/* Directory masthead: opens straight into search and live catalogue */
+.index-head {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(280px, 420px);
+  align-items: end;
+  gap: var(--space-md) var(--space-xl);
+  padding-bottom: var(--space-lg);
   border-bottom: var(--rule-hair) solid var(--border);
 }
 
-.hero-head {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: var(--space-md);
+.index-head-copy {
   min-width: 0;
 }
 
-.hero-title {
-  font-size: var(--text-page-head);
-  font-weight: 800;
-  letter-spacing: -0.035em;
-  line-height: 1;
-  max-width: none;
-  color: var(--text);
-}
-
-.hero-subtitle {
-  color: var(--text-secondary);
-  font-size: var(--text-lead);
-  line-height: 1.45;
-  max-width: 44ch;
-}
-
-.hero-actions {
+.index-head-controls {
   display: flex;
   flex-direction: column;
-  align-items: center;
-  gap: var(--space-md);
-  width: 100%;
-  max-width: 640px;
+  align-items: flex-end;
+  gap: var(--space-xs);
   min-width: 0;
 }
 
-.hero-search {
+.index-search {
   position: relative;
   width: 100%;
 }
 
-.hero-search input {
+.index-search input {
   width: 100%;
-  height: 56px;
-  padding: 0 var(--space-md) 0 52px;
-  font-size: var(--text-md);
+  height: 44px;
+  padding: 0 var(--space-md) 0 42px;
+  font-size: var(--text-body);
 }
 
-.hero-search-icon {
+.index-search-icon {
   position: absolute;
-  left: var(--space-md);
+  left: 14px;
   top: 50%;
-  width: 20px;
-  height: 20px;
+  width: 18px;
+  height: 18px;
   transform: translateY(-50%);
-  color: var(--text-secondary);
+  color: var(--text-tertiary);
   pointer-events: none;
 }
 
-.hero-app-link {
+.index-app-link {
   display: inline-flex;
   align-items: center;
-  gap: var(--space-xs);
+  gap: 6px;
   font-size: var(--text-sm);
   font-weight: 600;
   color: var(--accent);
   text-decoration: none;
-  white-space: nowrap;
-  border-radius: var(--radius-sm);
+  border-radius: var(--radius-xs);
+  transition: color var(--dur-fast) var(--ease-out);
 }
 
-.hero-app-link svg {
-  width: 16px;
-  height: 16px;
+.index-app-link svg {
+  width: 15px;
+  height: 15px;
+  flex-shrink: 0;
 }
 
-.hero-app-link:hover {
+.index-app-link:hover {
+  color: var(--accent-hover);
   text-decoration: underline;
+  text-underline-offset: 0.2em;
 }
 
-/* Browse layout */
+/* Two-column directory layout */
 .browse {
   display: grid;
-  grid-template-columns: 240px minmax(0, 1fr);
+  grid-template-columns: 248px minmax(0, 1fr);
   gap: var(--gap-columns);
   align-items: start;
 }
 
+/* Filter rail */
 .filters {
   position: sticky;
   top: calc(var(--header-height) + var(--space-lg));
   display: flex;
   flex-direction: column;
   gap: var(--space-lg);
+  min-width: 0;
 }
 
 .filter-section {
@@ -619,10 +618,28 @@ onMounted(() => {
   gap: var(--space-3xs);
 }
 
+.filter-section-ruled {
+  padding-top: var(--space-lg);
+  border-top: var(--rule-hair) solid var(--border);
+}
+
+.filter-title {
+  margin: 0 0 var(--space-xs);
+  padding: 0 var(--space-xs);
+  font-size: var(--text-sm);
+  font-weight: 600;
+  color: var(--text-tertiary);
+}
+
+.filter-search {
+  margin: var(--space-2xs) 0;
+}
+
 .filter-search input {
   width: 100%;
   height: 36px;
-  margin-bottom: var(--space-2xs);
+  padding: 0 var(--space-sm);
+  font-size: var(--text-sm);
 }
 
 .filter-scroll {
@@ -633,20 +650,30 @@ onMounted(() => {
   overflow-y: auto;
 }
 
-.filters :deep(.overlayer-toggle) {
-  background-color: transparent !important;
+/* Flush radio-toggle rows inside sidebar rail */
+.filters :deep(.ui-toggle) {
+  width: 100%;
+  min-height: 36px;
+  padding: 0 var(--space-xs);
+  background-color: transparent;
+  border-color: transparent;
 }
 
-.filter-title {
-  margin: 0 0 var(--space-xs);
-  padding: 0 var(--space-sm);
-  font-size: var(--text-sm);
-  font-weight: 600;
-  letter-spacing: 0;
-  color: var(--text-tertiary);
+.filters :deep(.ui-toggle:hover:not(.is-disabled)) {
+  background-color: var(--surface-hover);
+  border-color: transparent;
 }
 
-/* Results */
+.filters :deep(.ui-toggle.is-active) {
+  background-color: var(--surface);
+  border-color: transparent;
+}
+
+.filter-clear-btn {
+  align-self: flex-start;
+}
+
+/* Results stream */
 .results {
   display: flex;
   flex-direction: column;
@@ -658,6 +685,7 @@ onMounted(() => {
   display: flex;
   align-items: center;
   gap: var(--space-sm);
+  min-width: 0;
 }
 
 .results-count {
@@ -669,52 +697,74 @@ onMounted(() => {
 
 .sort-box {
   margin-left: auto;
-  width: 200px;
+  width: 210px;
+  flex-shrink: 0;
 }
 
 .filters-toggle {
   display: none;
 }
 
-/* The mod index: rows parted by hairlines, logo large, figures in a right column */
-.mods-grid {
-  display: flex;
-  flex-direction: column;
-  border-top: var(--rule-hair) solid var(--border);
+.filters-toggle.has-filters {
+  border-color: var(--accent-border);
 }
 
-.mod-card {
+.filters-toggle-count {
+  font-variant-numeric: tabular-nums;
+  color: var(--accent);
+}
+
+/* Index rows: flat hairline rhythm, zero card cages */
+.mod-row {
   display: grid;
-  grid-template-columns: 72px minmax(0, 1fr) auto;
+  grid-template-columns: 64px minmax(0, 1fr) auto;
   align-items: center;
-  gap: var(--space-lg);
-  padding: var(--space-lg) var(--space-md);
-  border-bottom: var(--rule-hair) solid var(--border);
-  border-radius: var(--radius-sm);
+  gap: var(--space-md) var(--space-lg);
+  padding: var(--space-md) var(--space-sm);
   text-decoration: none;
   color: inherit;
-  transition: background-color var(--dur-micro) var(--ease-out);
 }
 
-.mod-card:hover {
-  background: var(--surface-hover);
+.mod-row.featured {
+  box-shadow: inset 2px 0 0 var(--accent);
 }
 
-.mod-card:focus-visible {
+.mod-row:focus-visible {
   outline-offset: -2px;
 }
 
-.mod-card-skeleton {
+.mod-row-skeleton {
   pointer-events: none;
 }
 
-.mod-logo {
+.skeleton-title {
+  width: 36%;
+  height: 20px;
+}
+
+.skeleton-line {
+  width: 78%;
+  height: 16px;
+}
+
+.skeleton-meta {
+  width: 52%;
+  height: 14px;
+}
+
+.skeleton-stat {
   width: 72px;
-  height: 72px;
+  height: 22px;
+}
+
+.mod-logo {
+  width: 64px;
+  height: 64px;
   flex-shrink: 0;
   border-radius: var(--radius-card);
   overflow: hidden;
-  background: var(--surface-3);
+  background: var(--surface-2);
+  border: var(--rule-hair) solid var(--border);
 }
 
 .mod-logo img,
@@ -732,7 +782,7 @@ onMounted(() => {
   display: flex;
   align-items: center;
   justify-content: center;
-  font-size: var(--text-xl);
+  font-size: var(--text-heading);
   font-weight: 800;
   color: var(--text);
 }
@@ -741,33 +791,56 @@ onMounted(() => {
   min-width: 0;
   display: flex;
   flex-direction: column;
-  gap: var(--space-xs);
+  gap: 6px;
 }
 
 .mod-heading {
   display: flex;
   align-items: center;
+  flex-wrap: wrap;
   gap: var(--space-xs);
   min-width: 0;
 }
 
 .mod-name {
   margin: 0;
-  max-width: none;
-  font-size: var(--text-lg);
+  max-width: 100%;
+  font-size: var(--text-body);
   font-weight: 700;
-  letter-spacing: -0.02em;
+  letter-spacing: -0.015em;
+  color: var(--text);
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 
-.mod-authors {
+.mod-summary {
+  margin: 0;
+  color: var(--text-secondary);
+  font-size: var(--text-body);
+  line-height: 1.5;
+  max-width: 65ch;
+  display: -webkit-box;
+  -webkit-line-clamp: 1;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+.mod-foot {
   display: flex;
   align-items: center;
-  gap: var(--space-xs);
+  flex-wrap: wrap;
+  gap: 6px var(--space-xs);
   min-width: 0;
   font-size: var(--text-sm);
+}
+
+.mod-authors {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  max-width: 100%;
   color: var(--text-secondary);
 }
 
@@ -782,7 +855,7 @@ onMounted(() => {
   border-radius: 50%;
   object-fit: cover;
   border: 2px solid var(--bg);
-  margin-left: -8px;
+  margin-left: -7px;
 }
 
 .avatar-stack img:first-child {
@@ -791,7 +864,7 @@ onMounted(() => {
 
 .avatar-stack .org-avatar {
   margin-left: 0;
-  border-radius: 5px;
+  border-radius: var(--radius-xs);
 }
 
 .mod-author-names {
@@ -807,30 +880,26 @@ onMounted(() => {
   color: var(--success);
 }
 
-.mod-summary {
-  color: var(--text-secondary);
-  font-size: var(--text-md);
-  line-height: 1.5;
-  max-width: 70ch;
-  display: -webkit-box;
-  -webkit-line-clamp: 1;
-  -webkit-box-orient: vertical;
-  overflow: hidden;
+.mod-meta {
+  gap: 6px;
+  min-width: 0;
 }
 
-.mod-meta {
-  display: flex;
-  align-items: center;
-  gap: var(--space-2xs);
-  flex-wrap: wrap;
+.mod-meta-games {
+  font-weight: 600;
+  color: var(--text-secondary);
+}
+
+.mod-meta-cats {
+  color: var(--text-tertiary);
 }
 
 .mod-stats {
   display: flex;
   flex-direction: column;
   align-items: flex-end;
-  gap: var(--space-2xs);
-  min-width: 96px;
+  gap: 4px;
+  min-width: 92px;
   text-align: right;
   font-variant-numeric: tabular-nums;
 }
@@ -838,17 +907,19 @@ onMounted(() => {
 .mod-downloads {
   display: inline-flex;
   align-items: center;
-  gap: var(--space-xs);
+  gap: 6px;
   color: var(--text);
-  font-size: var(--text-xl);
+  font-size: var(--text-heading);
   font-weight: 700;
   letter-spacing: -0.02em;
+  line-height: 1.1;
 }
 
 .mod-downloads svg {
-  width: 18px;
-  height: 18px;
+  width: 16px;
+  height: 16px;
   color: var(--text-tertiary);
+  flex-shrink: 0;
 }
 
 .mod-version {
@@ -858,54 +929,76 @@ onMounted(() => {
 }
 
 @media (max-width: 960px) {
-  .hero {
-    padding-top: var(--space-md);
+  .index-head {
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--space-md);
   }
+
+  .index-head-controls {
+    align-items: flex-start;
+  }
+
   .browse {
     grid-template-columns: minmax(0, 1fr);
     gap: var(--space-md);
   }
+
   .filters {
     display: none;
     position: static;
     padding: var(--space-md);
     background: var(--surface);
+    border: var(--rule-hair) solid var(--border);
     border-radius: var(--radius-lg);
   }
+
   .filters.open {
     display: flex;
   }
+
   .filters-toggle {
     display: inline-flex;
   }
+
   .sort-box {
-    width: 170px;
+    width: 184px;
   }
 }
 
-@media (max-width: 560px) {
-  .mod-card {
-    grid-template-columns: 56px minmax(0, 1fr);
+@media (max-width: 600px) {
+  .mod-row {
+    grid-template-columns: 52px minmax(0, 1fr);
     gap: var(--space-sm) var(--space-md);
-    padding: var(--space-md) var(--space-2xs);
+    padding: var(--space-md) var(--space-xs);
     align-items: start;
   }
+
   .mod-logo {
-    width: 56px;
-    height: 56px;
+    width: 52px;
+    height: 52px;
   }
+
   .mod-stats {
     grid-column: 2;
     flex-direction: row;
     align-items: baseline;
     gap: var(--space-sm);
     min-width: 0;
+    text-align: left;
   }
+
   .mod-downloads {
-    font-size: var(--text-md);
+    font-size: var(--text-body);
   }
+
   .results-count {
     display: none;
+  }
+
+  .sort-box {
+    width: auto;
+    min-width: 156px;
+    max-width: 60%;
   }
 }
 </style>

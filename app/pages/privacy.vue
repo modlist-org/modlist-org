@@ -9,7 +9,7 @@
       </div>
     </header>
 
-    <article v-if="locale === 'ko-KR'" class="doc-body card">
+    <article v-if="locale === 'ko-KR'" class="doc-body">
       <p>
         <strong>modlist.org</strong>(이하 '서비스')는 「개인정보 보호법」 등 관련 법령을 준수하며, 이용자의 개인정보를 보호하고 이와 관련한 고충을 신속하고 원활하게 처리하기 위하여 다음과 같이 개인정보처리방침을 수립·공개합니다.
       </p>
@@ -146,7 +146,7 @@
               <td>닫은 NeoUMM 안내 배너를 다시 표시하지 않음</td>
             </tr>
             <tr>
-              <td><code>overlayer_settings</code>, <code>selected_games</code></td>
+              <td><code>modlist_ui_language</code>, <code>selected_games</code></td>
               <td>브라우저 localStorage</td>
               <td>UI 언어 설정 및 홈 화면 게임 필터 선택 상태 유지</td>
             </tr>
@@ -195,7 +195,7 @@
       </p>
     </article>
 
-    <article v-else class="doc-body card">
+    <article v-else class="doc-body">
       <p>
         <strong>modlist.org</strong> ("the Service") is an open-source, non-profit game mod archive and sharing platform. This Privacy Policy explains what information we actually collect, the legal basis and technical behavior behind it, how we protect it, and what rights you have.
       </p>
@@ -330,7 +330,7 @@
               <td>Keeps a dismissed NeoUMM banner hidden</td>
             </tr>
             <tr>
-              <td><code>overlayer_settings</code>, <code>selected_games</code></td>
+              <td><code>modlist_ui_language</code>, <code>selected_games</code></td>
               <td>Browser localStorage</td>
               <td>Saves UI language preference and selected game filters</td>
             </tr>
@@ -391,17 +391,16 @@ useSeoMeta({
 <style scoped>
 .doc {
   width: 100%;
-  max-width: 760px;
+  max-width: 820px;
   margin: 0 auto;
   display: flex;
   flex-direction: column;
-  gap: 24px;
+  gap: var(--space-xl);
 }
 
 .doc-body {
-  padding: 32px;
   color: var(--text-secondary);
-  font-size: 15px;
+  font-size: var(--text-body);
   line-height: 1.75;
 }
 
@@ -413,6 +412,12 @@ useSeoMeta({
   margin-bottom: 0;
 }
 
+.doc-body h2,
+.doc-body p,
+.doc-body ul {
+  max-width: 65ch;
+}
+
 .doc-body strong {
   color: var(--text);
   font-weight: 700;
@@ -421,46 +426,57 @@ useSeoMeta({
 .doc-body a {
   color: var(--accent);
   text-decoration: underline;
-  text-underline-offset: 2px;
+  text-decoration-color: var(--accent-border);
+  text-underline-offset: 0.18em;
+  transition: text-decoration-color var(--dur-fast) var(--ease-out);
+}
+
+.doc-body a:hover {
+  text-decoration-color: var(--accent);
 }
 
 .doc-body code {
-  font-family: var(--font-outlier);
-  font-size: 0.875em;
-  padding: 2px 6px;
-  border-radius: 4px;
+  font-family: var(--font-mono);
+  font-size: var(--text-sm);
+  padding: 1px 6px;
+  border: var(--rule-hair) solid var(--border);
+  border-radius: var(--radius-xs);
   background: var(--surface-2);
   color: var(--text);
 }
 
 .doc-body .muted {
   color: var(--text-tertiary);
-  font-size: 13px;
+  font-size: var(--text-sm);
 }
 
-.card.doc-body h2 {
-  margin: 32px 0 12px;
-  padding-top: 24px;
-  border-top: 1px solid var(--border);
+.doc-body h2 {
+  margin: var(--space-xl) 0 var(--space-sm);
+  padding-top: var(--space-lg);
+  border-top: var(--rule-hair) solid var(--border);
   color: var(--text);
-  font-size: 17px;
+  font-size: var(--text-heading);
   font-weight: 700;
-  letter-spacing: -0.01em;
+  letter-spacing: -0.02em;
+  line-height: 1.25;
 }
 
 .doc-body p {
-  margin: 0 0 16px;
+  margin: 0 0 var(--space-md);
+  font-size: var(--text-body);
 }
 
 .doc-body ul {
-  margin: 0 0 16px;
-  padding-left: 24px;
+  margin: 0 0 var(--space-md);
+  padding-left: 1.5rem;
   list-style: disc;
+  font-size: var(--text-body);
 }
 
 .doc-body li {
-  margin-bottom: 8px;
-  padding-left: 2px;
+  margin-bottom: var(--space-xs);
+  padding-left: var(--space-3xs);
+  font-size: var(--text-body);
 }
 
 .doc-body li::marker {
@@ -468,30 +484,32 @@ useSeoMeta({
 }
 
 .table-wrap {
-  margin: 12px 0 20px;
+  margin: var(--space-md) 0 var(--space-lg);
   overflow-x: auto;
-  border: 1px solid var(--border);
-  border-radius: var(--radius);
+  border-top: var(--rule-hair) solid var(--border-strong);
+  border-bottom: var(--rule-hair) solid var(--border-strong);
 }
 
 .doc-body table {
   width: 100%;
+  min-width: 560px;
   border-collapse: collapse;
-  font-size: 14px;
+  font-size: var(--text-sm);
   line-height: 1.6;
 }
 
 .doc-body th,
 .doc-body td {
-  padding: 12px 14px;
+  padding: var(--space-sm) var(--space-md);
   text-align: left;
   vertical-align: top;
-  border-bottom: 1px solid var(--border);
+  border-bottom: var(--rule-hair) solid var(--border);
 }
 
 .doc-body th {
-  background: var(--surface-2);
+  background: var(--bg-elev);
   color: var(--text);
+  font-size: var(--text-compact);
   font-weight: 600;
   white-space: nowrap;
 }
@@ -501,13 +519,9 @@ useSeoMeta({
 }
 
 @media (max-width: 640px) {
-  .doc-body {
-    padding: 20px;
-  }
-
   .doc-body th,
   .doc-body td {
-    padding: 10px 12px;
+    padding: var(--space-xs) var(--space-sm);
   }
 }
 </style>

@@ -17,16 +17,17 @@
         <p class="section-desc">{{ t('pending.invitations_subtitle') }}</p>
       </div>
 
-      <div class="invite-list">
-        <div v-for="inv in invitations" :key="inv._id" class="invite">
+      <div class="rule-list invite-list">
+        <div v-for="inv in invitations" :key="inv._id" class="rule-row invite">
           <div class="invite-logo">
             <img v-if="inv.logo" :src="inv.logo" :alt="inv.name">
             <span v-else :style="getFallbackGradientStyle(inv.name)">{{ inv.name ? inv.name.charAt(0).toUpperCase() : 'M' }}</span>
           </div>
           <div class="invite-body">
-            <div class="invite-name">
-              {{ inv.name }}
-              <span class="badge badge-category">{{ t(`pending.invite_kind_${inv.kind}`) }}</span>
+            <div class="invite-head">
+              <span class="invite-name">{{ inv.name }}</span>
+              <span class="meta-sep" aria-hidden="true">/</span>
+              <span class="invite-kind">{{ t(`pending.invite_kind_${inv.kind}`) }}</span>
             </div>
             <div v-if="inv.kind !== 'org'" class="invite-meta">
               <span>{{ t('mod.details.creator_label') }}</span>
@@ -57,8 +58,8 @@
       </div>
 
       <!-- Loading Indicator -->
-      <div v-if="loading" class="mods-grid" :aria-label="t('loading')">
-        <div v-for="n in 2" :key="n" class="mod-card mod-card-skeleton">
+      <div v-if="loading" class="rule-list" :aria-label="t('loading')">
+        <div v-for="n in 2" :key="n" class="rule-row mod-row mod-row-skeleton">
           <div class="skeleton skeleton-logo" />
           <div class="skeleton-lines">
             <div class="skeleton skeleton-line w-50" />
@@ -69,12 +70,12 @@
       </div>
 
       <!-- Mods list -->
-      <div v-else-if="mods.length > 0" class="mods-grid">
+      <div v-else-if="mods.length > 0" class="rule-list">
         <NuxtLink
           v-for="mod in mods"
           :key="mod._id"
           :to="`/mods/${mod.slug}`"
-          class="mod-card"
+          class="rule-row rule-row-interactive mod-row"
           :class="{ rejected: !!mod.rejectionReason }"
         >
           <div class="mod-logo">
@@ -85,8 +86,8 @@
           <div class="mod-info">
             <div class="mod-heading">
               <h3 class="mod-name">{{ mod.name }}</h3>
-              <span v-if="mod.rejectionReason" class="badge badge-pending">{{ t('pending.status_rejected') }}</span>
-              <span v-else class="badge badge-review">{{ t('mod.details.pending_approval') }}</span>
+              <span v-if="mod.rejectionReason" class="status-pill status-danger">{{ t('pending.status_rejected') }}</span>
+              <span v-else class="status-pill status-warning">{{ t('mod.details.pending_approval') }}</span>
             </div>
 
             <div class="mod-authors">
@@ -125,9 +126,12 @@
               </div>
             </div>
 
-            <div class="mod-meta">
-              <span v-for="g in (mod.games?.length ? mod.games : [mod.game])" :key="g" class="badge badge-game">{{ getGameLabel(g) }}</span>
-              <span v-for="cat in mod.categories" :key="cat" class="badge badge-category">{{ getCategoryLabelOnly(cat) }}</span>
+            <div class="meta-row mod-meta">
+              <span class="meta-group">{{ (mod.games?.length ? mod.games : [mod.game]).map(getGameLabel).join(', ') }}</span>
+              <template v-if="mod.categories.length > 0">
+                <span class="meta-sep" aria-hidden="true">/</span>
+                <span class="meta-group">{{ mod.categories.map(getCategoryLabelOnly).join(', ') }}</span>
+              </template>
               <span class="mod-stats">
                 <span v-if="mod.latestVersion" class="mod-version">v{{ mod.latestVersion.version }}</span>
                 <span class="mod-downloads">
@@ -246,7 +250,7 @@ const getFallbackGradientStyle = (name: string) => {
   for (let i = 0; i < name.length; i++) {
     hash = name.charCodeAt(i) + ((hash << 5) - hash)
   }
-  
+
   const h1 = Math.abs(hash) % 360
   return {
     backgroundColor: `oklch(45% 0.1 ${h1})`
@@ -327,74 +331,74 @@ onMounted(() => {
 </script>
 
 <style scoped>
-h1, h2, h3, .page-title, .section-title, .empty-title {
+h1, h2, h3, .page-title, .section-title {
   overflow-wrap: break-word;
   min-width: 0;
 }
 
 .pending {
+  width: 100%;
+  max-width: 960px;
+  margin: 0 auto;
   display: flex;
   flex-direction: column;
-  gap: 32px;
+  gap: var(--space-xl);
 }
 
 .section {
   display: flex;
   flex-direction: column;
-  gap: 16px;
+  gap: var(--space-md);
 }
 
 .section-head {
   display: flex;
   flex-direction: column;
-  gap: 4px;
+  gap: var(--space-2xs);
 }
 
 .section-title {
   display: flex;
-  align-items: center;
-  gap: 8px;
+  align-items: baseline;
+  gap: var(--space-xs);
   margin: 0;
-  font-size: 18px;
+  font-size: var(--text-heading);
   font-weight: 700;
-  letter-spacing: -0.01em;
+  letter-spacing: -0.02em;
 }
 
 .section-count {
+  font-size: var(--text-sm);
+  font-weight: 600;
+  color: var(--text-tertiary);
   font-variant-numeric: tabular-nums;
 }
 
 .section-desc {
   margin: 0;
   color: var(--text-secondary);
-  font-size: 14px;
+  font-size: var(--text-body);
+  max-width: 65ch;
 }
 
 /* Invitations */
-.invite-list {
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
-}
-
 .invite {
   display: flex;
   align-items: center;
-  gap: 16px;
-  padding: 16px 16px;
+  gap: var(--space-md);
+  padding: var(--space-md) var(--space-md) var(--space-md) var(--space-md);
+  border-left: 3px solid var(--accent);
   background: var(--accent-soft);
-  border: 1px solid var(--accent-border);
-  border-radius: var(--radius-lg);
 }
 
 .invite-logo {
   width: 44px;
   height: 44px;
   flex-shrink: 0;
-  border-radius: var(--radius);
+  border-radius: var(--radius-sm);
   overflow: hidden;
-  background: var(--surface-2);
-  border: 1px solid var(--border);
+  background: var(--surface);
+  border: var(--rule-hair) solid var(--border);
 }
 
 .invite-logo img,
@@ -412,7 +416,7 @@ h1, h2, h3, .page-title, .section-title, .empty-title {
   display: flex;
   align-items: center;
   justify-content: center;
-  font-size: 18px;
+  font-size: var(--text-heading);
   font-weight: 800;
   color: var(--text);
 }
@@ -422,29 +426,42 @@ h1, h2, h3, .page-title, .section-title, .empty-title {
   min-width: 0;
   display: flex;
   flex-direction: column;
-  gap: 4px;
+  gap: var(--space-2xs);
+}
+
+.invite-head {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: var(--space-xs);
+  min-width: 0;
 }
 
 .invite-name {
-  font-size: 15px;
+  font-size: var(--text-body);
   font-weight: 700;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  color: var(--text);
+  overflow-wrap: anywhere;
+}
+
+.invite-kind {
+  font-size: var(--text-sm);
+  color: var(--text-secondary);
+  font-weight: 500;
 }
 
 .invite-meta {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: var(--space-xs);
   min-width: 0;
   color: var(--text-secondary);
-  font-size: 13px;
+  font-size: var(--text-sm);
 }
 
 .invite-meta img {
-  width: 16px;
-  height: 16px;
+  width: 18px;
+  height: 18px;
   flex-shrink: 0;
   border-radius: 50%;
   object-fit: cover;
@@ -460,44 +477,25 @@ h1, h2, h3, .page-title, .section-title, .empty-title {
 
 .invite-actions {
   display: flex;
-  gap: 8px;
+  gap: var(--space-xs);
   flex-shrink: 0;
 }
 
-/* Mod cards (mirrors index.vue) */
-.mods-grid {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 12px;
-}
-
-.mod-card {
+/* Submission rows */
+.mod-row {
   display: flex;
-  gap: 16px;
-  padding: 16px;
-  background: var(--surface);
-  border: 1px solid var(--border);
-  border-radius: var(--radius-lg);
+  gap: var(--space-md);
+  padding: var(--space-lg) var(--space-sm);
   text-decoration: none;
   color: inherit;
-  transition: border-color 0.15s ease, background-color 0.15s ease, transform 0.15s ease;
 }
 
-.mod-card:hover {
-  border-color: var(--border-strong);
-  background: var(--surface-hover);
-  transform: translateY(-1px);
+.mod-row.rejected {
+  border-left: 3px solid var(--danger);
+  padding-left: var(--space-md);
 }
 
-.mod-card.rejected {
-  border-color: var(--color-danger-line);
-}
-
-.mod-card.rejected:hover {
-  border-color: var(--color-danger-line);
-}
-
-.mod-card-skeleton {
+.mod-row-skeleton {
   pointer-events: none;
 }
 
@@ -505,23 +503,23 @@ h1, h2, h3, .page-title, .section-title, .empty-title {
   width: 56px;
   height: 56px;
   flex-shrink: 0;
-  border-radius: 12px;
+  border-radius: var(--radius-card);
 }
 
 .skeleton-lines {
   flex: 1;
   display: flex;
   flex-direction: column;
-  gap: 12px;
+  gap: var(--space-sm);
 }
 
 .skeleton-line {
-  height: 12px;
+  height: 14px;
 }
 
 .skeleton-line.w-50 {
   width: 50%;
-  height: 16px;
+  height: 18px;
 }
 
 .skeleton-line.w-90 {
@@ -536,10 +534,10 @@ h1, h2, h3, .page-title, .section-title, .empty-title {
   width: 56px;
   height: 56px;
   flex-shrink: 0;
-  border-radius: 12px;
+  border-radius: var(--radius-card);
   overflow: hidden;
-  background: var(--surface-2);
-  border: 1px solid var(--border);
+  background: var(--surface);
+  border: var(--rule-hair) solid var(--border);
 }
 
 .mod-logo img,
@@ -557,7 +555,7 @@ h1, h2, h3, .page-title, .section-title, .empty-title {
   display: flex;
   align-items: center;
   justify-content: center;
-  font-size: 22px;
+  font-size: var(--text-heading);
   font-weight: 800;
   color: var(--text);
 }
@@ -567,43 +565,38 @@ h1, h2, h3, .page-title, .section-title, .empty-title {
   min-width: 0;
   display: flex;
   flex-direction: column;
-  gap: 8px;
+  gap: var(--space-xs);
 }
 
 .mod-heading {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: var(--space-sm);
   min-width: 0;
 }
 
 .mod-name {
   margin: 0;
-  font-size: 17px;
+  font-size: var(--text-body);
   font-weight: 700;
   letter-spacing: -0.01em;
+  color: var(--text);
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 
-.mod-heading .badge {
+.mod-heading .status-pill {
   flex-shrink: 0;
   margin-left: auto;
-}
-
-.badge-review {
-  background-color: var(--warning-soft);
-  color: var(--warning);
-  border-color: var(--color-warning-line);
 }
 
 .mod-authors {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: var(--space-xs);
   min-width: 0;
-  font-size: 13px;
+  font-size: var(--text-sm);
   color: var(--text-secondary);
 }
 
@@ -614,11 +607,11 @@ h1, h2, h3, .page-title, .section-title, .empty-title {
 
 .avatar-stack img,
 .avatar-more {
-  width: 18px;
-  height: 18px;
+  width: 22px;
+  height: 22px;
   border-radius: 50%;
-  border: 2px solid var(--surface);
-  margin-left: -8px;
+  border: 2px solid var(--bg);
+  margin-left: -6px;
 }
 
 .avatar-stack img {
@@ -633,16 +626,15 @@ h1, h2, h3, .page-title, .section-title, .empty-title {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  box-sizing: content-box;
   width: auto;
-  min-width: 14px;
-  height: 14px;
-  padding: 0 2px;
-  border-radius: 999px;
-  background: var(--surface-3);
+  min-width: 22px;
+  padding: 0 4px;
+  border-radius: var(--radius-pill);
+  background: var(--surface-2);
   color: var(--text-secondary);
-  font-size: 9px;
+  font-size: var(--text-compact);
   font-weight: 700;
+  font-variant-numeric: tabular-nums;
 }
 
 .mod-author-names {
@@ -651,25 +643,12 @@ h1, h2, h3, .page-title, .section-title, .empty-title {
   white-space: nowrap;
 }
 
-.verified-dot {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 15px;
-  height: 15px;
-  flex-shrink: 0;
-  border-radius: 50%;
-  background: var(--success-soft);
-  color: var(--success);
-  font-size: 9px;
-  font-weight: 800;
-}
-
 .mod-summary {
-  margin: 2px 0 4px;
+  margin: 0;
   color: var(--text-secondary);
-  font-size: 14px;
-  line-height: 1.5;
+  font-size: var(--text-body);
+  line-height: 1.55;
+  max-width: 65ch;
   display: -webkit-box;
   -webkit-line-clamp: 2;
   line-clamp: 2;
@@ -679,13 +658,13 @@ h1, h2, h3, .page-title, .section-title, .empty-title {
 
 .rejection {
   display: flex;
-  gap: 12px;
-  margin-bottom: 4px;
-  padding: 12px 12px;
+  gap: var(--space-sm);
+  margin: var(--space-2xs) 0;
+  padding: var(--space-sm) var(--space-md);
   background: var(--danger-soft);
-  border: 1px solid var(--color-danger-line);
-  border-radius: var(--radius-sm);
-  font-size: 13px;
+  border-left: 3px solid var(--danger);
+  border-radius: 0 var(--radius-sm) var(--radius-sm) 0;
+  font-size: var(--text-sm);
   color: var(--danger);
 }
 
@@ -693,7 +672,7 @@ h1, h2, h3, .page-title, .section-title, .empty-title {
   width: 16px;
   height: 16px;
   flex-shrink: 0;
-  margin-top: 1px;
+  margin-top: 2px;
 }
 
 .rejection strong {
@@ -701,7 +680,7 @@ h1, h2, h3, .page-title, .section-title, .empty-title {
 }
 
 .rejection p {
-  margin: 2px 0 0;
+  margin: var(--space-2xs) 0 0;
   color: var(--text);
   line-height: 1.5;
   white-space: pre-wrap;
@@ -709,31 +688,29 @@ h1, h2, h3, .page-title, .section-title, .empty-title {
 }
 
 .mod-meta {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  flex-wrap: wrap;
-  margin-top: auto;
+  margin-top: var(--space-2xs);
+}
+
+.meta-group {
+  color: var(--text-secondary);
+  font-weight: 500;
 }
 
 .mod-stats {
   display: flex;
   align-items: center;
-  gap: 12px;
+  gap: var(--space-sm);
   margin-left: auto;
   color: var(--text-tertiary);
-  font-size: 13px;
+  font-size: var(--text-sm);
   font-weight: 600;
-}
-
-.mod-version {
   font-variant-numeric: tabular-nums;
 }
 
 .mod-downloads {
   display: inline-flex;
   align-items: center;
-  gap: 4px;
+  gap: var(--space-2xs);
   color: var(--text-secondary);
 }
 
@@ -742,18 +719,13 @@ h1, h2, h3, .page-title, .section-title, .empty-title {
   height: 14px;
 }
 
-@media (max-width: 1100px) {
-  .mods-grid {
-    grid-template-columns: minmax(0, 1fr);
-  }
-}
-
-@media (max-width: 560px) {
+@media (max-width: 600px) {
   .invite {
     flex-wrap: wrap;
+    padding: var(--space-md);
   }
   .invite-body {
-    flex-basis: calc(100% - 58px);
+    flex-basis: calc(100% - 60px);
   }
   .invite-actions {
     width: 100%;
@@ -764,9 +736,12 @@ h1, h2, h3, .page-title, .section-title, .empty-title {
 }
 
 @media (max-width: 520px) {
-  .mod-card {
-    padding: 16px;
-    gap: 12px;
+  .mod-row {
+    padding: var(--space-md) var(--space-2xs);
+    gap: var(--space-sm);
+  }
+  .mod-row.rejected {
+    padding-left: var(--space-sm);
   }
   .mod-logo {
     width: 48px;
@@ -775,8 +750,12 @@ h1, h2, h3, .page-title, .section-title, .empty-title {
   .mod-heading {
     flex-wrap: wrap;
   }
-  .mod-heading .badge {
+  .mod-heading .status-pill {
     margin-left: 0;
+  }
+  .mod-stats {
+    margin-left: 0;
+    width: 100%;
   }
 }
 </style>

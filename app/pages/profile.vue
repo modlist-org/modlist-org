@@ -1,6 +1,6 @@
 <template>
   <div class="profile">
-    <div v-if="loading" class="profile-card card">
+    <div v-if="loading" class="profile-identity">
       <div class="skeleton profile-avatar" />
       <div class="profile-meta">
         <div class="skeleton skeleton-line w-40" />
@@ -13,26 +13,35 @@
         <h1 class="page-title">{{ t('nav.profile') }}</h1>
       </header>
 
-      <section class="profile-card card">
+      <section class="profile-identity">
         <img :src="user.avatar || '/images/default_avatar.png'" alt="" class="profile-avatar" @error="onAvatarError">
         <div class="profile-meta">
-          <h2 class="profile-name">{{ user.globalName || user.username }}</h2>
-          <p class="profile-handle">@{{ user.username }}</p>
-          <div class="profile-badges">
-            <span v-if="user.isAdmin" class="badge badge-admin">{{ t('profile.role_admin') }}</span>
-            <span v-if="user.isVerifiedDeveloper" class="badge badge-verified">{{ t('profile.role_verified_dev') }}</span>
-            <span class="badge badge-game">{{ t('profile.normal_member') }}</span>
+          <div class="profile-name-row">
+            <h2 class="profile-name">{{ user.globalName || user.username }}</h2>
+            <div v-if="user.isAdmin || user.isVerifiedDeveloper" class="profile-badges">
+              <span v-if="user.isAdmin" class="status-pill badge-admin">{{ t('profile.role_admin') }}</span>
+              <span v-if="user.isVerifiedDeveloper" class="status-pill badge-verified">{{ t('profile.role_verified_dev') }}</span>
+            </div>
+          </div>
+          <div class="meta-row profile-handle-row">
+            <span>@{{ user.username }}</span>
+            <span class="meta-sep" aria-hidden="true">/</span>
+            <span>{{ t('profile.normal_member') }}</span>
           </div>
         </div>
       </section>
 
       <section v-if="user.isAdmin" class="profile-bots">
         <div class="profile-bots-head">
-          <h2>{{ t('bots.my_bots') }} <span v-if="myBots.length">{{ myBots.length }}</span></h2>
+          <h2>
+            {{ t('bots.my_bots') }}
+            <span v-if="myBots.length" class="section-count">{{ myBots.length }}</span>
+          </h2>
           <NuxtLink to="/bots" class="btn btn-secondary btn-sm">{{ t('bots.manage_link') }}</NuxtLink>
         </div>
-        <div v-if="myBots.length > 0" class="profile-bots-list">
-          <div v-for="bot in myBots" :key="bot._id" class="profile-bot-row">
+
+        <div v-if="myBots.length > 0" class="rule-list">
+          <div v-for="bot in myBots" :key="bot._id" class="rule-row profile-bot-row">
             <img :src="bot.avatar || '/images/default_avatar.png'" alt="" class="profile-bot-avatar" @error="onAvatarError">
             <div class="profile-bot-info">
               <span class="profile-bot-name">
@@ -41,7 +50,7 @@
               </span>
               <span class="profile-bot-sub">@{{ bot.username }}</span>
             </div>
-            <span class="profile-bot-status" :class="bot.hasToken ? 'active' : 'revoked'">
+            <span class="status-pill" :class="bot.hasToken ? 'status-success' : 'status-danger'">
               {{ bot.hasToken ? t('bots.token_active') : t('bots.token_revoked') }}
             </span>
           </div>
@@ -50,7 +59,7 @@
       </section>
     </template>
 
-    <div v-else class="card signed-out">
+    <div v-else class="surface-panel signed-out">
       <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="4" /><path d="M4 21v-1a6 6 0 0 1 6-6h4a6 6 0 0 1 6 6v1" /></svg>
       <h2>{{ t('profile.not_logged_in_title') }}</h2>
       <p>{{ t('profile.not_logged_in_desc') }}</p>
@@ -100,7 +109,7 @@ const onAvatarError = (e: Event) => {
 </script>
 
 <style scoped>
-h1, h2, h3, .page-title, .section-title, .empty-title {
+h1, h2, h3, .page-title {
   overflow-wrap: break-word;
   min-width: 0;
 }
@@ -111,23 +120,25 @@ h1, h2, h3, .page-title, .section-title, .empty-title {
   margin: 0 auto;
   display: flex;
   flex-direction: column;
-  gap: 24px;
+  gap: var(--space-xl);
 }
 
-.profile-card {
+.profile-identity {
   display: flex;
   align-items: center;
-  gap: 24px;
+  gap: var(--space-lg);
+  padding-bottom: var(--space-xl);
+  border-bottom: var(--rule-hair) solid var(--border);
 }
 
 .profile-avatar {
-  width: 88px;
-  height: 88px;
+  width: 84px;
+  height: 84px;
   flex-shrink: 0;
   border-radius: 50%;
   object-fit: cover;
-  border: 1px solid var(--border-strong);
-  background: var(--surface-2);
+  border: var(--rule-hair) solid var(--border-strong);
+  background: var(--surface);
 }
 
 .profile-meta {
@@ -135,59 +146,70 @@ h1, h2, h3, .page-title, .section-title, .empty-title {
   min-width: 0;
   display: flex;
   flex-direction: column;
-  gap: 4px;
+  gap: var(--space-xs);
 }
 
-.card .profile-name {
+.profile-name-row {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--space-sm);
+}
+
+.profile-name {
   margin: 0;
-  font-size: 24px;
+  font-size: var(--text-heading);
   font-weight: 800;
   letter-spacing: -0.02em;
   overflow-wrap: anywhere;
 }
 
-.profile-handle {
-  margin: 0 0 8px;
-  color: var(--text-secondary);
-  font-size: 14px;
-}
-
 .profile-badges {
   display: flex;
-  gap: 8px;
+  gap: var(--space-xs);
   flex-wrap: wrap;
+}
+
+.profile-handle-row {
+  color: var(--text-secondary);
 }
 
 .profile-bots {
   display: flex;
   flex-direction: column;
-  gap: 12px;
+  gap: var(--space-md);
 }
 
 .profile-bots-head {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 12px;
+  gap: var(--space-sm);
+  flex-wrap: wrap;
 }
 
 .profile-bots-head h2 {
+  display: flex;
+  align-items: baseline;
+  gap: var(--space-xs);
   margin: 0;
-  font-size: 18px;
-  font-weight: 800;
+  font-size: var(--text-heading);
+  font-weight: 700;
+  letter-spacing: -0.02em;
 }
 
-.profile-bots-list {
-  display: flex;
-  flex-direction: column;
+.section-count {
+  font-size: var(--text-sm);
+  font-weight: 600;
+  color: var(--text-tertiary);
+  font-variant-numeric: tabular-nums;
 }
 
 .profile-bot-row {
   display: flex;
   align-items: center;
-  gap: 12px;
-  padding: 12px 0;
-  border-bottom: 1px solid var(--border);
+  gap: var(--space-sm);
+  padding: var(--space-md) 0;
 }
 
 .profile-bot-avatar {
@@ -196,6 +218,7 @@ h1, h2, h3, .page-title, .section-title, .empty-title {
   border-radius: 50%;
   object-fit: cover;
   flex-shrink: 0;
+  background: var(--surface);
 }
 
 .profile-bot-info {
@@ -203,33 +226,23 @@ h1, h2, h3, .page-title, .section-title, .empty-title {
   min-width: 0;
   display: flex;
   flex-direction: column;
+  gap: 2px;
 }
 
 .profile-bot-name {
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  font-weight: 700;
+  font-size: var(--text-body);
+  font-weight: 600;
+  color: var(--text);
 }
 
 .profile-bot-sub,
 .profile-bots-empty {
   margin: 0;
-  font-size: 13px;
+  font-size: var(--text-sm);
   color: var(--text-secondary);
-}
-
-.profile-bot-status {
-  font-size: 12px;
-  font-weight: 600;
-}
-
-.profile-bot-status.active {
-  color: var(--success);
-}
-
-.profile-bot-status.revoked {
-  color: var(--danger);
 }
 
 .skeleton-line {
@@ -243,15 +256,15 @@ h1, h2, h3, .page-title, .section-title, .empty-title {
 
 .skeleton-line.w-25 {
   width: 25%;
-  margin-top: 8px;
+  margin-top: var(--space-xs);
 }
 
 .signed-out {
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 12px;
-  padding: 48px 24px;
+  gap: var(--space-sm);
+  padding: var(--space-2xl) var(--space-lg);
   text-align: center;
 }
 
@@ -261,18 +274,25 @@ h1, h2, h3, .page-title, .section-title, .empty-title {
   color: var(--text-tertiary);
 }
 
+.signed-out h2,
 .signed-out p {
-  margin: 0 0 8px;
+  margin: 0;
+}
+
+.signed-out p {
+  margin-bottom: var(--space-xs);
   color: var(--text-secondary);
+  max-width: 65ch;
 }
 
 @media (max-width: 520px) {
-  .profile-card {
+  .profile-identity {
     flex-direction: column;
-    text-align: center;
+    align-items: flex-start;
   }
-  .profile-badges {
-    justify-content: center;
+
+  .profile-bot-row {
+    flex-wrap: wrap;
   }
 }
 </style>

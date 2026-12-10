@@ -20,11 +20,23 @@
           </button>
         </span>
       </div>
-      <svg aria-hidden="true" class="game-select-triangle" :class="{ 'is-expanded': open }" viewBox="0 0 24 24"><polygon points="6,9 12,15 18,9" fill="currentColor" /></svg>
+      <svg
+        aria-hidden="true"
+        class="game-select-chevron"
+        :class="{ 'is-expanded': open }"
+        viewBox="0 0 20 20"
+        fill="none"
+        stroke="currentColor"
+        stroke-width="1.8"
+        stroke-linecap="round"
+        stroke-linejoin="round"
+      >
+        <path d="m5.5 7.75 4.5 4.5 4.5-4.5" />
+      </svg>
     </div>
 
-    <transition :css="false" v-bind="expandHooks">
-      <div v-if="open" class="game-select-list">
+    <Transition :css="false" v-bind="expandHooks">
+      <div v-if="open" class="game-select-list" role="listbox" aria-multiselectable="true">
         <div v-if="options.length > SEARCH_THRESHOLD" class="game-select-search">
           <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7" /><path d="m20 20-3.5-3.5" /></svg>
           <input ref="searchRef" v-model="query" type="text" :placeholder="t('submit.game_search_placeholder')" @keydown.esc="open = false">
@@ -34,24 +46,34 @@
             v-for="id in filteredOptions"
             :key="id"
             type="button"
+            role="option"
             class="game-select-row"
             :class="{ selected: modelValue.includes(id) }"
+            :aria-selected="modelValue.includes(id)"
             @click="toggle(id)"
           >
             <span>{{ label(id) }}</span>
-            <span class="game-select-indicator" />
+            <svg
+              class="game-select-indicator"
+              :class="{ 'is-active': modelValue.includes(id) }"
+              viewBox="0 0 100 100"
+              aria-hidden="true"
+            >
+              <circle v-if="modelValue.includes(id)" cx="50" cy="50" r="46" fill="currentColor" />
+              <circle v-else cx="50" cy="50" r="42" fill="none" stroke="currentColor" stroke-width="16" />
+            </svg>
           </button>
           <div v-if="filteredOptions.length === 0" class="game-select-empty">{{ t('submit.game_search_empty') }}</div>
         </div>
       </div>
-    </transition>
+    </Transition>
   </div>
 </template>
 
 <script setup lang="ts">
 import { computed, nextTick, onBeforeUnmount, onMounted, ref } from 'vue'
 import { useI18n } from '#imports'
-import { expandHooks } from 'overlayer-ui'
+import { expandHooks } from '../utils/expandHooks'
 import { GAME_IDS, gameLabelKey } from '../utils/games'
 
 const props = withDefaults(defineProps<{
@@ -112,23 +134,27 @@ onBeforeUnmount(() => document.removeEventListener('click', onDocumentClick))
   width: 100%;
 }
 
-/* Header mirrors overlayer-ui's dropdown header */
 .game-select-header {
-  position: relative;
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: var(--space-xs);
   min-height: 44px;
-  padding: 8px 8px 8px 8px;
-  background-color: var(--ol-control);
-  border-radius: 8px;
+  padding: 6px 10px 6px 8px;
+  background-color: var(--surface-3);
+  border: var(--rule-hair) solid var(--color-field-edge);
+  border-radius: var(--radius-sm);
   cursor: pointer;
   user-select: none;
+  transition: border-color var(--dur-fast) var(--ease-out), background-color var(--dur-fast) var(--ease-out);
 }
 
-.game-select-tag-remove:focus-visible {
-  outline: 2px solid var(--color-accent-ink);
-  outline-offset: 0;
+.game-select-header:hover {
+  border-color: var(--text-secondary);
+  background-color: var(--color-control-hover);
+}
+
+.game-select.open .game-select-header {
+  border-color: var(--accent);
 }
 
 .game-select-header:focus-visible {
@@ -136,47 +162,33 @@ onBeforeUnmount(() => document.removeEventListener('click', onDocumentClick))
   outline-offset: 2px;
 }
 
-.game-select-header::after {
-  content: '';
-  position: absolute;
-  inset: 0;
-  border: 2px solid var(--ol-accent);
-  border-radius: 8px;
-  opacity: 0;
-  transition: opacity var(--dur-micro) var(--ease-out);
-  pointer-events: none;
-}
-
-.game-select-header:hover::after,
-.game-select.open .game-select-header::after {
-  opacity: 1;
-}
-
 .game-select-values {
   flex: 1;
   display: flex;
   flex-wrap: wrap;
-  gap: 8px;
+  gap: 6px;
   min-width: 0;
 }
 
 .game-select-placeholder {
-  padding: 0 8px;
+  padding: 0 var(--space-xs);
   color: var(--text-tertiary);
-  font-size: 14px;
-  line-height: 30px;
+  font-size: var(--text-sm);
+  line-height: 28px;
 }
 
 .game-select-tag {
   display: inline-flex;
   align-items: center;
-  gap: 4px;
-  height: 30px;
-  padding: 0 8px 0 12px;
-  border-radius: 6px;
-  background: var(--ol-button);
-  color: var(--color-accent-ink);
+  gap: 6px;
+  height: 28px;
+  padding: 0 4px 0 10px;
+  border-radius: var(--radius-xs);
+  background: var(--surface);
+  border: var(--rule-hair) solid var(--border-strong);
+  color: var(--text);
   font-size: var(--text-sm);
+  font-weight: 500;
   white-space: nowrap;
 }
 
@@ -188,15 +200,21 @@ onBeforeUnmount(() => document.removeEventListener('click', onDocumentClick))
   height: 20px;
   padding: 0;
   border: none;
-  border-radius: 4px;
+  border-radius: var(--radius-xs);
   background: transparent;
-  color: var(--text-secondary);
+  color: var(--text-tertiary);
   cursor: pointer;
+  transition: background-color var(--dur-fast) var(--ease-out), color var(--dur-fast) var(--ease-out);
 }
 
 .game-select-tag-remove:hover {
-  background: var(--border-strong);
-  color: var(--text);
+  background: var(--danger-soft);
+  color: var(--danger);
+}
+
+.game-select-tag-remove:focus-visible {
+  outline: 2px solid var(--color-focus);
+  outline-offset: 0;
 }
 
 .game-select-tag-remove svg {
@@ -204,112 +222,124 @@ onBeforeUnmount(() => document.removeEventListener('click', onDocumentClick))
   height: 12px;
 }
 
-.game-select-triangle {
-  width: 22px;
-  height: 22px;
+.game-select-chevron {
+  width: 18px;
+  height: 18px;
   flex-shrink: 0;
-  color: var(--text);
-  transition: transform 0.4s var(--ease-out), color 0.2s cubic-bezier(0.61, 1, 0.88, 1);
+  color: var(--text-secondary);
+  transition: transform var(--dur-panel) var(--ease-out), color var(--dur-fast) var(--ease-out);
 }
 
-.game-select-triangle.is-expanded {
-  color: var(--ol-accent);
+.game-select-chevron.is-expanded {
+  color: var(--accent);
   transform: rotate(180deg);
 }
 
-/* List mirrors overlayer-ui's dropdown list */
 .game-select-list {
   position: absolute;
   top: calc(100% + 6px);
   left: 0;
   right: 0;
-  z-index: 100;
+  z-index: var(--z-dropdown);
   display: flex;
   flex-direction: column;
-  background-color: var(--ol-control);
-  border-radius: 8px;
-  border: 1px solid var(--border);
-  box-shadow: 0 10px 25px -5px var(--color-shadow), 0 8px 10px -6px var(--color-shadow);
+  background-color: var(--bg-elev);
+  border: var(--rule-hair) solid var(--border-strong);
+  border-radius: var(--radius-card);
+  box-shadow: var(--shadow-pop);
   overflow: hidden;
 }
 
 .game-select-search {
   position: relative;
-  padding: 8px;
-  border-bottom: 1px solid var(--border);
+  padding: var(--space-xs);
+  border-bottom: var(--rule-hair) solid var(--border);
 }
 
 .game-select-search svg {
   position: absolute;
   left: 18px;
   top: 50%;
-  width: 16px;
-  height: 16px;
+  width: 15px;
+  height: 15px;
   transform: translateY(-50%);
-  color: var(--text-secondary);
+  color: var(--text-tertiary);
   pointer-events: none;
 }
 
 .game-select-search input {
   width: 100%;
   height: 36px;
-  padding: 0 12px 0 32px;
-  background: var(--surface-2);
+  padding: 0 var(--space-sm) 0 34px;
+  font-size: var(--text-sm);
+  background: var(--surface);
 }
 
 .game-select-rows {
-  max-height: 250px;
+  max-height: 256px;
   overflow-y: auto;
+  padding: var(--space-2xs);
 }
 
 .game-select-row {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 12px;
+  gap: var(--space-sm);
   width: 100%;
-  height: 40px;
-  padding: 0 12px 0 16px;
+  height: 38px;
+  padding: 0 var(--space-sm);
   border: none;
+  border-radius: var(--radius-xs);
   background: transparent;
-  color: var(--text);
+  color: var(--text-secondary);
   font: inherit;
-  font-size: 14px;
+  font-size: var(--text-sm);
+  font-weight: 500;
   text-align: left;
   cursor: pointer;
-  transition: background-color 0.12s ease-out;
+  transition: background-color var(--dur-fast) var(--ease-out), color var(--dur-fast) var(--ease-out);
 }
 
 .game-select-row:hover {
-  background-color: var(--ol-accent);
+  background-color: var(--surface-hover);
+  color: var(--text);
 }
 
-/* Same indicator as overlayer-ui's toggle: muted ring -> filled accent dot */
+.game-select-row.selected {
+  background-color: var(--accent-soft);
+  color: var(--text);
+  font-weight: 600;
+}
+
 .game-select-indicator {
   width: 18px;
   height: 18px;
   flex-shrink: 0;
-  border-radius: 50%;
-  border: 2px solid var(--ol-muted);
-  transition: background-color var(--dur-micro) var(--ease-out), border-color var(--dur-micro) var(--ease-out), color var(--dur-micro) var(--ease-out);
+  color: var(--text-tertiary);
+  transition: color var(--dur-fast) var(--ease-out);
 }
 
-.game-select-row.selected .game-select-indicator {
-  border-color: var(--ol-accent);
-  background: var(--ol-accent);
+.game-select-row:hover .game-select-indicator:not(.is-active) {
+  color: var(--text-secondary);
 }
 
-.game-select-row:hover .game-select-indicator {
-  border-color: var(--text);
-}
-
-.game-select-row.selected:hover .game-select-indicator {
-  background: var(--color-doc-paper);
+.game-select-indicator.is-active {
+  color: var(--accent);
 }
 
 .game-select-empty {
-  padding: 12px 16px;
+  padding: var(--space-sm);
   color: var(--text-tertiary);
-  font-size: 14px;
+  font-size: var(--text-sm);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .game-select-header,
+  .game-select-tag-remove,
+  .game-select-chevron,
+  .game-select-row {
+    transition: none;
+  }
 }
 </style>

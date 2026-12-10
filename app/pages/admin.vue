@@ -13,11 +13,11 @@
         </div>
       </header>
 
-      <nav class="tabs" role="tablist">
+      <nav class="tab-bar admin-tabs" role="tablist">
         <button
           type="button"
           role="tab"
-          class="tab"
+          class="tab-item"
           :class="{ active: activeTab === 'mods' }"
           :aria-selected="activeTab === 'mods'"
           @click="activeTab = 'mods'"
@@ -28,7 +28,7 @@
         <button
           type="button"
           role="tab"
-          class="tab"
+          class="tab-item"
           :class="{ active: activeTab === 'updates' }"
           :aria-selected="activeTab === 'updates'"
           @click="activeTab = 'updates'"
@@ -39,7 +39,7 @@
         <button
           type="button"
           role="tab"
-          class="tab"
+          class="tab-item"
           :class="{ active: activeTab === 'edits' }"
           :aria-selected="activeTab === 'edits'"
           @click="activeTab = 'edits'"
@@ -50,7 +50,7 @@
         <button
           type="button"
           role="tab"
-          class="tab"
+          class="tab-item"
           :class="{ active: activeTab === 'users' }"
           :aria-selected="activeTab === 'users'"
           @click="activeTab = 'users'"
@@ -61,7 +61,7 @@
         <button
           type="button"
           role="tab"
-          class="tab"
+          class="tab-item"
           :class="{ active: activeTab === 'orgs' }"
           :aria-selected="activeTab === 'orgs'"
           @click="activeTab = 'orgs'"
@@ -73,8 +73,8 @@
 
       <!-- PENDING MODS TAB -->
       <section v-if="activeTab === 'mods'" class="pane">
-        <div v-if="pendingMods.length > 0" class="review-list">
-          <article v-for="mod in pendingMods" :key="mod._id" class="review-card">
+        <div v-if="pendingMods.length > 0" class="rule-list">
+          <article v-for="mod in pendingMods" :key="mod._id" class="rule-row review-entry">
             <div class="review-head">
               <div class="review-logo">
                 <img v-if="mod.logo" :src="mod.logo" :alt="mod.name">
@@ -85,17 +85,18 @@
                   <h3 class="review-title">{{ mod.name }}</h3>
                   <span class="review-slug">/{{ mod.slug }}</span>
                 </div>
-                <div class="review-meta">
-                  <span v-for="g in gamesOf(mod)" :key="g" class="badge badge-game">{{ getGameLabel(g) }}</span>
-                  <span>{{ formatDate(mod.createdAt) }}</span>
+                <div class="meta-row review-meta">
+                  <span>{{ gamesOf(mod).map(getGameLabel).join(', ') }}</span>
+                  <span class="meta-sep" aria-hidden="true">/</span>
+                  <span class="num">{{ formatDate(mod.createdAt) }}</span>
                 </div>
               </div>
               <div class="review-actions">
-                <button type="button" class="btn btn-sm btn-success" @click="approveMod(mod._id)">
+                <button type="button" class="btn btn-sm btn-approve" @click="approveMod(mod._id)">
                   <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12 5 5 9-10" /></svg>
                   {{ t('admin.approve') }}
                 </button>
-                <button type="button" class="btn btn-sm btn-danger" @click="rejectMod(mod._id)">
+                <button type="button" class="btn btn-sm btn-danger-outline" @click="rejectMod(mod._id)">
                   <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 6l12 12M18 6 6 18" /></svg>
                   {{ t('admin.reject') }}
                 </button>
@@ -104,7 +105,7 @@
 
             <p class="review-summary">{{ mod.summary }}</p>
 
-            <div v-if="mod.versions?.[0]" class="release-box">
+            <div v-if="mod.versions?.[0]" class="release-panel">
               <div v-for="(file, i) in mod.versions[0].files || []" :key="i" class="release-row">
                 <span class="release-label">{{ t('admin.initial_release', { version: mod.versions[0].version }) }} · {{ fileLabel(file) }}</span>
                 <a :href="file.url" target="_blank" rel="noopener" class="release-link">{{ file.url }}</a>
@@ -131,8 +132,8 @@
 
       <!-- PENDING UPDATES TAB -->
       <section v-if="activeTab === 'updates'" class="pane">
-        <div v-if="pendingVersions.length > 0" class="review-list">
-          <article v-for="ver in pendingVersions" :key="ver.versionId" class="review-card">
+        <div v-if="pendingVersions.length > 0" class="rule-list">
+          <article v-for="ver in pendingVersions" :key="ver.versionId" class="rule-row review-entry">
             <div class="review-head">
               <div class="review-logo">
                 <span :style="getFallbackGradientStyle(ver.modName || '')">{{ ver.modName ? ver.modName.charAt(0).toUpperCase() : 'M' }}</span>
@@ -142,27 +143,31 @@
                   <h3 class="review-title">
                     <NuxtLink :to="`/mods/${ver.modSlug}`" class="review-title-link">{{ ver.modName }}</NuxtLink>
                   </h3>
-                  <span class="badge badge-admin">{{ t('admin.update_version', { version: ver.version }) }}</span>
-                  <span v-if="ver.branchName" class="badge badge-game">{{ t('branch.label') }}: {{ ver.branchName }}</span>
+                  <span class="status-pill status-accent num">{{ t('admin.update_version', { version: ver.version }) }}</span>
                 </div>
-                <div class="review-meta">
-                  <span class="badge badge-game">{{ getGameLabel(ver.game) }}</span>
-                  <span>{{ formatDate(ver.createdAt) }}</span>
+                <div class="meta-row review-meta">
+                  <span>{{ getGameLabel(ver.game) }}</span>
+                  <template v-if="ver.branchName">
+                    <span class="meta-sep" aria-hidden="true">/</span>
+                    <span>{{ t('branch.label') }}: {{ ver.branchName }}</span>
+                  </template>
+                  <span class="meta-sep" aria-hidden="true">/</span>
+                  <span class="num">{{ formatDate(ver.createdAt) }}</span>
                 </div>
               </div>
               <div class="review-actions">
-                <button type="button" class="btn btn-sm btn-success" @click="approveVersion(ver.modId, ver.versionId)">
+                <button type="button" class="btn btn-sm btn-approve" @click="approveVersion(ver.modId, ver.versionId)">
                   <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12 5 5 9-10" /></svg>
                   {{ t('admin.approve') }}
                 </button>
-                <button type="button" class="btn btn-sm btn-danger" @click="rejectVersion(ver.modId, ver.versionId)">
+                <button type="button" class="btn btn-sm btn-danger-outline" @click="rejectVersion(ver.modId, ver.versionId)">
                   <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 6l12 12M18 6 6 18" /></svg>
                   {{ t('admin.reject') }}
                 </button>
               </div>
             </div>
 
-            <div class="release-box">
+            <div class="release-panel">
               <div v-for="(file, i) in ver.files || []" :key="i" class="release-row">
                 <span class="release-label">{{ fileLabel(file) }}</span>
                 <a :href="file.url" target="_blank" rel="noopener" class="release-link">{{ file.url }}</a>
@@ -189,8 +194,8 @@
 
       <!-- PENDING EDITS TAB -->
       <section v-if="activeTab === 'edits'" class="pane">
-        <div v-if="pendingEdits.length > 0" class="review-list">
-          <article v-for="mod in pendingEdits" :key="mod._id" class="review-card">
+        <div v-if="pendingEdits.length > 0" class="rule-list">
+          <article v-for="mod in pendingEdits" :key="mod._id" class="rule-row review-entry">
             <div class="review-head">
               <div class="review-logo">
                 <img v-if="mod.logo" :src="mod.logo" :alt="mod.name">
@@ -202,8 +207,9 @@
                     <NuxtLink :to="`/mods/${mod.slug}`" class="review-title-link" target="_blank">{{ mod.name }}</NuxtLink>
                   </h3>
                 </div>
-                <div class="review-meta">
-                  <span v-for="g in gamesOf(mod)" :key="g" class="badge badge-game">{{ getGameLabel(g) }}</span>
+                <div class="meta-row review-meta">
+                  <span>{{ gamesOf(mod).map(getGameLabel).join(', ') }}</span>
+                  <span class="meta-sep" aria-hidden="true">/</span>
                   <span class="review-meta-user">
                     {{ t('admin.proposed_by') }}
                     <img :src="mod.authorId?.avatar || '/images/default_avatar.png'" alt="" class="avatar-xs" @error="onAvatarError">
@@ -310,11 +316,11 @@
             </div>
 
             <footer class="review-foot review-foot-actions">
-              <button type="button" class="btn btn-sm btn-danger" @click="rejectEdit(mod._id)">
+              <button type="button" class="btn btn-sm btn-danger-outline" @click="rejectEdit(mod._id)">
                 <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 6l12 12M18 6 6 18" /></svg>
                 {{ t('admin.reject_edit') }}
               </button>
-              <button type="button" class="btn btn-sm btn-success" @click="approveEdit(mod._id)">
+              <button type="button" class="btn btn-sm btn-approve" @click="approveEdit(mod._id)">
                 <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12 5 5 9-10" /></svg>
                 {{ t('admin.approve_edit') }}
               </button>
@@ -327,10 +333,10 @@
         </div>
       </section>
 
-      <!-- MANAGE USERS TAB -->
+      <!-- ORGANIZATIONS TAB -->
       <section v-if="activeTab === 'orgs'" class="pane">
-        <div v-if="orgs.length > 0" class="review-list">
-          <article v-for="org in orgs" :key="org._id" class="review-card">
+        <div v-if="orgs.length > 0" class="rule-list">
+          <article v-for="org in orgs" :key="org._id" class="rule-row review-entry">
             <div class="review-head">
               <OrgAvatar :name="org.name" :logo="org.logo" :size="48" />
               <div class="review-info">
@@ -340,13 +346,13 @@
                   </h3>
                   <span class="review-slug">/{{ org.slug }}</span>
                 </div>
-                <div class="review-meta">
-                  <span>{{ t('org.counts', { mods: org.modCount, members: org.memberCount }) }}</span>
+                <div class="meta-row review-meta">
+                  <span class="num">{{ t('org.counts', { mods: org.modCount, members: org.memberCount }) }}</span>
                 </div>
               </div>
               <div class="review-actions">
                 <NuxtLink :to="`/orgs/${org.slug}`" class="btn btn-sm btn-secondary">{{ t('org.settings') }}</NuxtLink>
-                <button type="button" class="btn btn-sm btn-danger" @click="deleteOrg(org)">{{ t('org.delete') }}</button>
+                <button type="button" class="btn btn-sm btn-danger-outline" @click="deleteOrg(org)">{{ t('org.delete') }}</button>
               </div>
             </div>
             <p v-if="org.description" class="review-summary">{{ org.description }}</p>
@@ -357,6 +363,7 @@
         </div>
       </section>
 
+      <!-- MANAGE USERS TAB -->
       <section v-if="activeTab === 'users'" class="pane">
         <div class="users-toolbar">
           <div class="search-field">
@@ -371,8 +378,8 @@
           </div>
         </div>
 
-        <div v-if="users.length > 0" class="users-list">
-          <div v-for="u in users" :key="u._id" class="user-row">
+        <div v-if="users.length > 0" class="rule-list users-list">
+          <div v-for="u in users" :key="u._id" class="rule-row rule-row-interactive user-row">
             <img :src="u.avatar || '/images/default_avatar.png'" alt="" class="user-avatar" @error="onAvatarError">
             <div class="user-names">
               <span class="user-global">
@@ -380,13 +387,13 @@
                 <BotMark v-if="u.isBot" :owner="u.botOwner" />
               </span>
               <span class="user-sub">
-                @{{ u.username }} · <span class="user-id">{{ u.discordId }}</span>
+                @{{ u.username }} · <span class="user-id num">{{ u.discordId }}</span>
                 <template v-if="u.isBot && u.botOwner"> · {{ t('bot.automated_by', { owner: u.botOwner.globalName || `@${u.botOwner.username}` }) }}</template>
               </span>
             </div>
             <div class="user-badges">
-              <span v-if="u.isAdmin" class="badge badge-admin">{{ t('profile.role_admin') }}</span>
-              <span v-if="u.isVerifiedDeveloper" class="badge badge-verified">{{ t('profile.role_verified_dev') }}</span>
+              <span v-if="u.isAdmin" class="status-pill badge-admin">{{ t('profile.role_admin') }}</span>
+              <span v-if="u.isVerifiedDeveloper" class="status-pill badge-verified">{{ t('profile.role_verified_dev') }}</span>
             </div>
             <div class="user-actions">
               <NuxtLink v-if="u.isBot" to="/bots" class="btn btn-secondary btn-sm">{{ t('bots.manage_link') }}</NuxtLink>
@@ -394,7 +401,7 @@
                 <button
                   type="button"
                   class="btn btn-sm"
-                  :class="u.isVerifiedDeveloper ? 'btn-danger' : 'btn-secondary'"
+                  :class="u.isVerifiedDeveloper ? 'btn-danger-outline' : 'btn-secondary'"
                   @click="toggleRole(u._id, 'developer')"
                 >
                   {{ u.isVerifiedDeveloper ? t('admin.remove_dev') : t('admin.make_dev') }}
@@ -403,7 +410,7 @@
                   v-if="u._id !== user.id"
                   type="button"
                   class="btn btn-sm"
-                  :class="u.isAdmin ? 'btn-danger' : 'btn-secondary'"
+                  :class="u.isAdmin ? 'btn-danger-outline' : 'btn-secondary'"
                   @click="toggleRole(u._id, 'admin')"
                 >
                   {{ u.isAdmin ? t('admin.remove_admin') : t('admin.make_admin') }}
@@ -419,6 +426,7 @@
 
         <div v-if="userTotalPages > 1" class="pagination-container">
           <button
+            type="button"
             class="pagination-btn"
             :disabled="userCurrentPage === 1"
             @click="changeUserPage(userCurrentPage - 1)"
@@ -429,6 +437,7 @@
             <button
               v-for="p in visibleUserPages"
               :key="p"
+              type="button"
               class="pagination-page-btn"
               :class="{ active: p === userCurrentPage }"
               @click="changeUserPage(p)"
@@ -437,6 +446,7 @@
             </button>
           </div>
           <button
+            type="button"
             class="pagination-btn"
             :disabled="userCurrentPage === userTotalPages"
             @click="changeUserPage(userCurrentPage + 1)"
@@ -448,7 +458,7 @@
     </template>
 
     <!-- Error State -->
-    <div v-else class="card denied">
+    <div v-else class="surface-panel denied">
       <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="11" width="16" height="10" rx="2" /><path d="M8 11V7a4 4 0 0 1 8 0v4" /></svg>
       <h2>{{ t('admin.access_denied_title') }}</h2>
       <p>{{ t('admin.access_denied_desc') }}</p>
@@ -670,11 +680,11 @@ const visibleUserPages = computed(() => {
   const maxVisible = 5
   let start = Math.max(1, userCurrentPage.value - Math.floor(maxVisible / 2))
   const end = Math.min(userTotalPages.value, start + maxVisible - 1)
-  
+
   if (end - start + 1 < maxVisible) {
     start = Math.max(1, end - maxVisible + 1)
   }
-  
+
   for (let i = start; i <= end; i++) {
     range.push(i)
   }
@@ -871,7 +881,7 @@ watch(authLoading, async (isLoading) => {
 </script>
 
 <style scoped>
-h1, h2, h3, .page-title, .section-title, .empty-title {
+h1, h2, h3, .page-title {
   overflow-wrap: break-word;
   min-width: 0;
 }
@@ -879,85 +889,42 @@ h1, h2, h3, .page-title, .section-title, .empty-title {
 .admin {
   display: flex;
   flex-direction: column;
-  gap: 24px;
+  gap: var(--space-lg);
 }
 
 .state-center {
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 12px;
-  padding: 80px 0;
+  gap: var(--space-sm);
+  padding: var(--space-3xl) 0;
   color: var(--text-secondary);
+}
+
+.num {
+  font-variant-numeric: tabular-nums;
 }
 
 /* Tabs */
-.tabs {
-  display: flex;
-  gap: 4px;
-  border-bottom: 1px solid var(--border);
-  overflow-x: auto;
+.admin-tabs {
   scrollbar-width: none;
 }
 
-.tabs::-webkit-scrollbar {
+.admin-tabs::-webkit-scrollbar {
   display: none;
 }
 
-.tab {
-  position: relative;
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  flex-shrink: 0;
-  height: 44px;
-  padding: 0 16px;
-  border: none;
-  background: transparent;
-  color: var(--text-secondary);
-  font: inherit;
-  font-size: 14px;
-  font-weight: 600;
-  white-space: nowrap;
-  cursor: pointer;
-  transition: color 0.15s ease;
-}
-
-.tab::after {
-  content: '';
-  position: absolute;
-  left: 10px;
-  right: 10px;
-  bottom: -1px;
-  height: 2px;
-  border-radius: 2px;
-  background: transparent;
-  transition: background-color 0.15s ease;
-}
-
-.tab:hover {
-  color: var(--text);
-}
-
-.tab.active {
-  color: var(--text);
-}
-
-.tab.active::after {
-  background: var(--accent);
-}
-
 .tab-count {
-  min-width: 20px;
-  height: 20px;
-  padding: 0 8px;
+  min-width: 22px;
+  height: 22px;
+  padding: 0 7px;
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  border-radius: 999px;
-  background: var(--surface-2);
+  border-radius: var(--radius-pill);
+  background: var(--surface);
   color: var(--text-tertiary);
-  font-size: 12px;
+  font-size: var(--text-compact);
   font-weight: 700;
   font-variant-numeric: tabular-nums;
 }
@@ -970,40 +937,31 @@ h1, h2, h3, .page-title, .section-title, .empty-title {
 .pane {
   display: flex;
   flex-direction: column;
-  gap: 16px;
+  gap: var(--space-md);
 }
 
-/* Review cards */
-.review-list {
+/* Review entries (hairline rows, zero nested card cages) */
+.review-entry {
   display: flex;
   flex-direction: column;
-  gap: 12px;
-}
-
-.review-card {
-  display: flex;
-  flex-direction: column;
-  gap: 16px;
-  padding: 20px;
-  background: var(--surface);
-  border: 1px solid var(--border);
-  border-radius: var(--radius-lg);
+  gap: var(--space-md);
+  padding: var(--space-lg) 0;
 }
 
 .review-head {
   display: flex;
   align-items: flex-start;
-  gap: 16px;
+  gap: var(--space-md);
 }
 
 .review-logo {
   width: 48px;
   height: 48px;
   flex-shrink: 0;
-  border-radius: var(--radius);
+  border-radius: var(--radius-sm);
   overflow: hidden;
-  background: var(--surface-2);
-  border: 1px solid var(--border);
+  background: var(--surface);
+  border: var(--rule-hair) solid var(--border);
 }
 
 .review-logo img,
@@ -1021,7 +979,7 @@ h1, h2, h3, .page-title, .section-title, .empty-title {
   display: flex;
   align-items: center;
   justify-content: center;
-  font-size: 20px;
+  font-size: var(--text-heading);
   font-weight: 800;
   color: var(--text);
 }
@@ -1031,20 +989,20 @@ h1, h2, h3, .page-title, .section-title, .empty-title {
   min-width: 0;
   display: flex;
   flex-direction: column;
-  gap: 8px;
+  gap: var(--space-2xs);
 }
 
 .review-title-row {
   display: flex;
   align-items: center;
   flex-wrap: wrap;
-  gap: 4px 12px;
+  gap: var(--space-xs) var(--space-sm);
   min-width: 0;
 }
 
 .review-title {
   margin: 0;
-  font-size: 17px;
+  font-size: var(--text-body);
   font-weight: 700;
   letter-spacing: -0.01em;
   overflow-wrap: anywhere;
@@ -1053,6 +1011,7 @@ h1, h2, h3, .page-title, .section-title, .empty-title {
 .review-title-link {
   color: var(--text);
   text-decoration: none;
+  transition: color var(--dur-fast) var(--ease-out);
 }
 
 .review-title-link:hover {
@@ -1061,73 +1020,70 @@ h1, h2, h3, .page-title, .section-title, .empty-title {
 
 .review-slug {
   color: var(--text-tertiary);
-  font-size: 13px;
+  font-size: var(--text-sm);
   overflow-wrap: anywhere;
 }
 
 .review-meta {
-  display: flex;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: 8px 12px;
   color: var(--text-tertiary);
-  font-size: 13px;
 }
 
 .review-meta-user {
   display: inline-flex;
   align-items: center;
-  gap: 8px;
+  gap: var(--space-xs);
   min-width: 0;
 }
 
 .review-actions {
   display: flex;
-  gap: 8px;
+  gap: var(--space-xs);
   flex-shrink: 0;
 }
 
 .review-summary {
   margin: 0;
   color: var(--text-secondary);
-  font-size: 14px;
+  font-size: var(--text-body);
   line-height: 1.55;
+  max-width: 65ch;
 }
 
-.btn-success {
+.btn-approve {
   background: var(--success-soft);
-  border-color: var(--color-success-line);
+  border-color: var(--success-border);
   color: var(--success);
 }
 
-.btn-success:hover:not(:disabled) {
+.btn-approve:hover:not(:disabled) {
   background: var(--success);
-  color: var(--bg);
+  border-color: var(--success);
+  color: var(--accent-ink);
 }
 
-/* Release info */
-.release-box {
+/* Release info (surface-tinted, no card-in-card border) */
+.release-panel {
   display: flex;
   flex-direction: column;
-  gap: 8px;
-  padding: 12px 16px;
+  gap: var(--space-xs);
+  padding: var(--space-sm) var(--space-md);
   background: var(--bg-elev);
-  border: 1px solid var(--border);
-  border-radius: var(--radius);
-  font-size: 13px;
+  border-left: 2px solid var(--border-strong);
+  border-radius: 0 var(--radius-sm) var(--radius-sm) 0;
+  font-size: var(--text-sm);
 }
 
 .release-row {
   display: flex;
   align-items: baseline;
   flex-wrap: wrap;
-  gap: 4px 12px;
+  gap: var(--space-2xs) var(--space-sm);
   min-width: 0;
 }
 
 .release-label {
   flex-shrink: 0;
-  color: var(--text-tertiary);
+  color: var(--text-secondary);
   font-weight: 600;
 }
 
@@ -1146,6 +1102,7 @@ h1, h2, h3, .page-title, .section-title, .empty-title {
 .diff-desc summary {
   width: fit-content;
   color: var(--text-secondary);
+  font-size: var(--text-sm);
   font-weight: 600;
   cursor: pointer;
   user-select: none;
@@ -1157,27 +1114,28 @@ h1, h2, h3, .page-title, .section-title, .empty-title {
 }
 
 .release-changelog {
-  margin: 8px 0 0;
+  margin: var(--space-xs) 0 0;
   color: var(--text-secondary);
+  font-size: var(--text-sm);
   line-height: 1.6;
   white-space: pre-wrap;
   overflow-wrap: anywhere;
+  max-width: 65ch;
 }
 
 .review-foot {
   display: flex;
   align-items: center;
-  gap: 8px;
-  padding-top: 16px;
-  border-top: 1px solid var(--border);
+  gap: var(--space-xs);
   color: var(--text-tertiary);
-  font-size: 13px;
+  font-size: var(--text-sm);
   min-width: 0;
 }
 
 .review-foot-actions {
   justify-content: flex-end;
   flex-wrap: wrap;
+  padding-top: var(--space-xs);
 }
 
 .review-foot-name {
@@ -1196,52 +1154,38 @@ h1, h2, h3, .page-title, .section-title, .empty-title {
   object-fit: cover;
 }
 
-.verified-dot {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 15px;
-  height: 15px;
-  flex-shrink: 0;
-  border-radius: 50%;
-  background: var(--success-soft);
-  color: var(--success);
-  font-size: 9px;
-  font-weight: 800;
-}
-
-/* Diff */
+/* Diff (clean hairline table with subtle tint, no nested card box) */
 .diff {
   display: flex;
   flex-direction: column;
-  border: 1px solid var(--border);
-  border-radius: var(--radius);
+  background: var(--bg-elev);
+  border-radius: var(--radius-sm);
   overflow: hidden;
 }
 
 .diff-row {
   display: grid;
   grid-template-columns: 160px minmax(0, 1fr) minmax(0, 1fr);
-  gap: 16px;
+  gap: var(--space-md);
   align-items: center;
-  padding: 12px 16px;
-  font-size: 14px;
-  border-top: 1px solid var(--border);
+  padding: var(--space-sm) var(--space-md);
+  font-size: var(--text-sm);
+  border-top: var(--rule-hair) solid var(--border);
 }
 
 .diff-header {
   border-top: none;
-  padding-top: 8px;
-  padding-bottom: 8px;
-  background: var(--bg-elev);
+  padding-top: var(--space-xs);
+  padding-bottom: var(--space-xs);
+  background: var(--surface);
   color: var(--text-tertiary);
-  font-size: 12px;
-  font-weight: 700;
+  font-size: var(--text-compact);
+  font-weight: 600;
 }
 
 .diff-label {
   color: var(--text-tertiary);
-  font-size: 13px;
+  font-size: var(--text-sm);
   font-weight: 600;
 }
 
@@ -1276,7 +1220,7 @@ h1, h2, h3, .page-title, .section-title, .empty-title {
   width: 40px;
   height: 40px;
   border-radius: var(--radius-sm);
-  border: 1px solid var(--border);
+  border: var(--rule-hair) solid var(--border);
   object-fit: cover;
 }
 
@@ -1298,28 +1242,24 @@ h1, h2, h3, .page-title, .section-title, .empty-title {
 }
 
 .diff-desc {
-  padding: 12px 16px;
-  border-top: 1px solid var(--border);
-  font-size: 13px;
-}
-
-.diff-desc summary {
-  font-size: 13px;
+  padding: var(--space-sm) var(--space-md);
+  border-top: var(--rule-hair) solid var(--border);
+  font-size: var(--text-sm);
 }
 
 .diff-desc-grid {
   display: grid;
   grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-  gap: 12px;
-  margin-top: 12px;
+  gap: var(--space-sm);
+  margin-top: var(--space-sm);
 }
 
 .diff-desc-box {
   max-height: 220px;
   overflow-y: auto;
-  padding: 12px;
-  border-radius: var(--radius-sm);
-  font-size: 13px;
+  padding: var(--space-sm);
+  border-radius: var(--radius-xs);
+  font-size: var(--text-sm);
   line-height: 1.6;
   white-space: pre-wrap;
   overflow-wrap: anywhere;
@@ -1328,20 +1268,20 @@ h1, h2, h3, .page-title, .section-title, .empty-title {
 .diff-desc-box::before {
   content: attr(data-label);
   display: block;
-  margin-bottom: 8px;
-  font-size: 12px;
-  font-weight: 700;
+  margin-bottom: var(--space-xs);
+  font-size: var(--text-compact);
+  font-weight: 600;
 }
 
 .diff-desc-old {
-  background: var(--bg-elev);
-  border: 1px solid var(--border);
+  background: var(--bg);
+  border-left: 2px solid var(--border-strong);
   color: var(--text-tertiary);
 }
 
 .diff-desc-new {
   background: var(--accent-soft);
-  border: 1px solid var(--accent-border);
+  border-left: 2px solid var(--accent);
   color: var(--text);
 }
 
@@ -1353,7 +1293,7 @@ h1, h2, h3, .page-title, .section-title, .empty-title {
 .users-toolbar {
   display: flex;
   align-items: center;
-  gap: 12px;
+  gap: var(--space-sm);
 }
 
 .search-field {
@@ -1378,31 +1318,12 @@ h1, h2, h3, .page-title, .section-title, .empty-title {
   pointer-events: none;
 }
 
-.users-list {
-  display: flex;
-  flex-direction: column;
-  background: var(--surface);
-  border: 1px solid var(--border);
-  border-radius: var(--radius-lg);
-  overflow: hidden;
-}
-
 .user-row {
   display: grid;
   grid-template-columns: 40px minmax(0, 1fr) auto auto;
   align-items: center;
-  gap: 16px;
-  padding: 12px 16px;
-  border-top: 1px solid var(--border);
-  transition: background-color 0.15s ease;
-}
-
-.user-row:first-child {
-  border-top: none;
-}
-
-.user-row:hover {
-  background: var(--surface-hover);
+  gap: var(--space-md);
+  padding: var(--space-sm) var(--space-sm);
 }
 
 .user-avatar {
@@ -1410,17 +1331,21 @@ h1, h2, h3, .page-title, .section-title, .empty-title {
   height: 40px;
   border-radius: 50%;
   object-fit: cover;
-  background: var(--surface-2);
+  background: var(--surface);
 }
 
 .user-names {
   display: flex;
   flex-direction: column;
+  gap: 2px;
   min-width: 0;
 }
 
 .user-global {
-  font-size: 15px;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: var(--text-body);
   font-weight: 600;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -1429,26 +1354,26 @@ h1, h2, h3, .page-title, .section-title, .empty-title {
 
 .user-sub {
   color: var(--text-tertiary);
-  font-size: 13px;
+  font-size: var(--text-sm);
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 
 .user-id {
-  font-variant-numeric: tabular-nums;
+  font-size: var(--text-compact);
 }
 
 .user-badges {
   display: flex;
-  gap: 8px;
+  gap: var(--space-xs);
   flex-wrap: wrap;
   justify-content: flex-end;
 }
 
 .user-actions {
   display: flex;
-  gap: 8px;
+  gap: var(--space-xs);
   justify-content: flex-end;
 }
 
@@ -1456,11 +1381,11 @@ h1, h2, h3, .page-title, .section-title, .empty-title {
 .denied {
   width: 100%;
   max-width: 480px;
-  margin: 40px auto;
+  margin: var(--space-xl) auto;
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 12px;
+  gap: var(--space-sm);
   text-align: center;
 }
 
@@ -1470,15 +1395,20 @@ h1, h2, h3, .page-title, .section-title, .empty-title {
   color: var(--text-tertiary);
 }
 
+.denied h2,
 .denied p {
-  margin: 0 0 8px;
+  margin: 0;
+}
+
+.denied p {
+  margin-bottom: var(--space-xs);
   color: var(--text-secondary);
 }
 
 @media (max-width: 900px) {
   .user-row {
     grid-template-columns: 40px minmax(0, 1fr);
-    row-gap: 12px;
+    row-gap: var(--space-sm);
   }
   .user-badges,
   .user-actions {
@@ -1491,14 +1421,11 @@ h1, h2, h3, .page-title, .section-title, .empty-title {
 }
 
 @media (max-width: 720px) {
-  .review-card {
-    padding: 16px;
-  }
   .review-head {
     flex-wrap: wrap;
   }
   .review-info {
-    flex-basis: calc(100% - 62px);
+    flex-basis: calc(100% - 64px);
   }
   .review-actions {
     width: 100%;
@@ -1511,18 +1438,18 @@ h1, h2, h3, .page-title, .section-title, .empty-title {
   }
   .diff-row {
     grid-template-columns: minmax(0, 1fr);
-    gap: 8px;
+    gap: var(--space-xs);
   }
   .diff-old::before,
   .diff-new::before {
     content: attr(data-label) ': ';
     color: var(--text-tertiary);
-    font-size: 12px;
+    font-size: var(--text-compact);
     font-weight: 600;
     text-decoration: none;
     display: inline-block;
     white-space: pre;
-    margin-right: 4px;
+    margin-right: var(--space-2xs);
   }
   .diff-desc-grid {
     grid-template-columns: minmax(0, 1fr);
@@ -1535,6 +1462,12 @@ h1, h2, h3, .page-title, .section-title, .empty-title {
   }
   .review-foot-actions .btn {
     flex: 1;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .review-title-link {
+    transition: none;
   }
 }
 </style>

@@ -1,18 +1,18 @@
 <template>
   <div class="localized-fields">
-    <div class="lang-tabs" role="tablist" :aria-label="t('submit.translations_label')">
+    <div class="segmented lang-tabs" role="tablist" :aria-label="t('submit.translations_label')">
       <button
         v-for="tab in tabs"
         :key="tab.id"
         type="button"
         role="tab"
-        class="lang-tab"
+        class="segmented-item"
         :class="{ active: activeTab === tab.id }"
         :aria-selected="activeTab === tab.id"
         @click="activeTab = tab.id"
       >
         {{ tab.label }}
-        <span v-if="tab.id !== DEFAULT_TAB && hasTranslation(tab.id)" class="lang-tab-dot" />
+        <span v-if="tab.id !== DEFAULT_TAB && hasTranslation(tab.id)" class="lang-tab-dot" aria-hidden="true" />
       </button>
     </div>
     <p class="form-help-text lang-help">
@@ -121,62 +121,28 @@ const setDescription = (value: string) => {
 .localized-fields {
   display: flex;
   flex-direction: column;
+  min-width: 0;
 }
 
 .lang-tabs {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 4px;
-  padding: 4px;
-  margin-bottom: 8px;
-  background: var(--bg-elev);
-  border-radius: var(--radius-sm);
   align-self: flex-start;
-}
-
-.lang-tab {
-  position: relative;
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  height: 32px;
-  padding: 0 16px;
-  border: none;
-  border-radius: 6px;
-  background: transparent;
-  color: var(--text-secondary);
-  font: inherit;
-  font-size: 13px;
-  cursor: pointer;
-  transition: background-color 0.12s ease-out, color 0.12s ease-out, box-shadow 0.1s ease-out;
-}
-
-.lang-tab:hover {
-  color: var(--text);
-  box-shadow: var(--outline);
-}
-
-.lang-tab.active {
-  background: var(--ol-control);
-  color: var(--text);
+  margin-bottom: var(--space-xs);
 }
 
 .lang-tab-dot {
   width: 6px;
   height: 6px;
   border-radius: 50%;
-  background: var(--ol-accent);
+  background: var(--accent);
+  flex-shrink: 0;
 }
 
 .lang-help {
-  margin: 0 0 16px;
+  margin: 0 0 var(--space-md);
 }
 
 .form-group {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-  margin-bottom: 20px;
+  margin-bottom: var(--space-lg);
 }
 
 .form-group:last-child {
@@ -187,17 +153,17 @@ const setDescription = (value: string) => {
   display: flex;
   align-items: baseline;
   justify-content: space-between;
-  gap: 12px;
+  gap: var(--space-sm);
 }
 
 .char-count {
-  font-size: 12px;
+  font-size: var(--text-sm);
   color: var(--text-tertiary);
   font-variant-numeric: tabular-nums;
 }
 
 textarea {
   resize: vertical;
-  min-height: 180px;
+  min-height: 220px;
 }
 </style>
