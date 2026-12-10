@@ -5,6 +5,7 @@ import type { ModRow } from '../db/schema'
 import { useDb } from './db'
 import { canManageMod, findModBySlug } from './mod-repo'
 import type { Db } from './db'
+import { requireBotPermission } from './bot'
 
 // Load the mod from the route and require the current user to manage it
 export async function requireManagedMod(event: H3Event) {
@@ -13,6 +14,7 @@ export async function requireManagedMod(event: H3Event) {
   if (!currentUser) {
     throw createError({ statusCode: 401, statusMessage: 'You must be logged in to manage branches.' })
   }
+  requireBotPermission(currentUser, 'mods:edit')
   if (!slug) {
     throw createError({ statusCode: 400, statusMessage: 'Missing slug parameter.' })
   }

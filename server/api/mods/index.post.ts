@@ -2,7 +2,7 @@ import { mods, modBranches, modVersions, modCollaborators, modDependencies, CATE
 import { useDb, newId } from '../../utils/db'
 import { isHttpUrl, parseVersionInput } from '../../utils/mod-platform'
 import { collaboratorRows, dependencyRows, findModBySlug, hydrateMods, isOrgMember, orgMemberIds, validateDependencyIds, validateUserIds } from '../../utils/mod-repo'
-import { actingUserIds } from '../../utils/bot'
+import { actingUserIds, requireBotPermission } from '../../utils/bot'
 import { storeLogo } from '../../utils/logo'
 import { runInBackground, sendAdminPendingWebhook, sendDiscordWebhook } from '../../utils/webhook'
 
@@ -15,6 +15,7 @@ export default defineEventHandler(async (event) => {
       statusMessage: 'You must be logged in to submit a mod.'
     })
   }
+  requireBotPermission(currentUser, 'mods:create')
 
   const body = await readBody(event)
   const {

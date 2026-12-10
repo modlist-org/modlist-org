@@ -1,0 +1,1 @@
+ALTER TABLE `users` ADD `bot_permissions` text DEFAULT '[]' NOT NULL;

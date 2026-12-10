@@ -4,6 +4,7 @@ import { useDb } from '../../../../utils/db'
 import { normalizeVersionString, parseVersionInput, versionFiles } from '../../../../utils/mod-platform'
 import { runInBackground, sendAdminPendingWebhook } from '../../../../utils/webhook'
 import { canManageMod, findBranch, findModBySlug } from '../../../../utils/mod-repo'
+import { requireBotPermission } from '../../../../utils/bot'
 
 export default defineEventHandler(async (event) => {
   const slug = getRouterParam(event, 'slug')?.toLowerCase()
@@ -16,6 +17,7 @@ export default defineEventHandler(async (event) => {
       statusMessage: 'You must be logged in to edit a version.'
     })
   }
+  requireBotPermission(currentUser, 'versions:manage')
 
   if (!slug || !versionId) {
     throw createError({

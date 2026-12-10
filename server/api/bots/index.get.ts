@@ -1,5 +1,5 @@
 import { desc, eq, inArray } from 'drizzle-orm'
-import { users } from '../../db/schema'
+import { users, normalizeBotPermissions } from '../../db/schema'
 import { useDb } from '../../utils/db'
 import { requireAdmin, rethrowOr500 } from '../../utils/admin'
 
@@ -21,6 +21,7 @@ export default defineEventHandler(async (event) => {
     return {
       bots: botRows.map((b) => {
         const owner = b.botOwnerId ? ownerMap.get(b.botOwnerId) : undefined
+        const permissions = normalizeBotPermissions(b.botPermissions)
         return {
           _id: b.id,
           discordId: b.discordId,
@@ -28,7 +29,8 @@ export default defineEventHandler(async (event) => {
           globalName: b.globalName ?? b.username,
           avatar: b.avatar ?? undefined,
           isBot: true,
-          isVerifiedDeveloper: owner ? (owner.isVerifiedDeveloper || owner.isAdmin) : b.isVerifiedDeveloper,
+          permissions,
+          isVerifiedDeveloper: permissions.includes('mods:auto_approve') && Boolean(owner ? (owner.isVerifiedDeveloper || owner.isAdmin) : b.isVerifiedDeveloper),
           hasToken: !!b.botTokenHash,
           isMine: b.botOwnerId === currentUser.id,
           ownerActive: !!owner?.isAdmin && !owner.isBot,

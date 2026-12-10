@@ -1,12 +1,12 @@
 import { eq } from 'drizzle-orm'
 import { mods } from '../../db/schema'
 import { useDb } from '../../utils/db'
-import { requireAdmin, rethrowOr500 } from '../../utils/admin'
+import { requireModerator, rethrowOr500 } from '../../utils/admin'
 import { findModById, hydrateMods } from '../../utils/mod-repo'
 import { runInBackground, sendFeaturedWebhook } from '../../utils/webhook'
 
 export default defineEventHandler(async (event) => {
-  requireAdmin(event)
+  requireModerator(event)
 
   const { modId } = await readBody(event)
   if (!modId) {

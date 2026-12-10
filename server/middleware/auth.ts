@@ -2,7 +2,8 @@ import { getCookie, getHeader } from 'h3'
 import { and, eq } from 'drizzle-orm'
 import { verifyJwt } from '../utils/jwt'
 import { useDb } from '../utils/db'
-import { users } from '../db/schema'
+import { users, normalizeBotPermissions } from '../db/schema'
+import type { BotPermission } from '../db/schema'
 import { discordAvatarUrl } from '../utils/discord'
 import type { DiscordUserResponse } from '../utils/discord'
 import { hashBotToken, isBotToken } from '../utils/bot'
@@ -26,6 +27,7 @@ declare module 'h3' {
       isAdmin: boolean
       isBot: boolean
       botOwnerId?: string | null
+      botPermissions: BotPermission[]
       botOwner?: AuthBotOwner | null
       accessToken?: string
     } | null
@@ -65,16 +67,18 @@ export default defineEventHandler(async (event) => {
       // Owner -> bot inheritance gate: if the parent loses admin status, the child bot stops authenticating
       if (!ownerObj || !ownerObj.isAdmin || ownerObj.isBot) return
 
+      const botPermissions = normalizeBotPermissions(botObj.botPermissions)
       event.context.user = {
         id: botObj.id,
         discordId: botObj.discordId,
         username: botObj.username,
         globalName: botObj.globalName ?? undefined,
         avatar: botObj.avatar ?? undefined,
-        isVerifiedDeveloper: ownerObj.isVerifiedDeveloper || ownerObj.isAdmin,
+        isVerifiedDeveloper: botPermissions.includes('mods:auto_approve') && (ownerObj.isVerifiedDeveloper || ownerObj.isAdmin),
         isAdmin: false,
         isBot: true,
         botOwnerId: ownerObj.id,
+        botPermissions,
         botOwner: {
           id: ownerObj.id,
           username: ownerObj.username,
@@ -111,6 +115,7 @@ export default defineEventHandler(async (event) => {
       isAdmin: userObj.isAdmin,
       isBot: false,
       botOwnerId: null,
+      botPermissions: [],
       botOwner: null,
       accessToken
     }

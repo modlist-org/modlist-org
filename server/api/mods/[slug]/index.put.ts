@@ -18,6 +18,7 @@ import {
 } from '../../../utils/mod-repo'
 import { storeLogo } from '../../../utils/logo'
 import { runInBackground, sendAdminPendingWebhook } from '../../../utils/webhook'
+import { requireBotPermission } from '../../../utils/bot'
 
 export default defineEventHandler(async (event) => {
   const slug = getRouterParam(event, 'slug')?.toLowerCase()
@@ -29,6 +30,7 @@ export default defineEventHandler(async (event) => {
       statusMessage: 'You must be logged in to edit a mod.'
     })
   }
+  requireBotPermission(currentUser, 'mods:edit')
 
   if (!slug) {
     throw createError({

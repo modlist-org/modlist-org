@@ -84,6 +84,9 @@
                   </div>
 
                   <div class="bot-actions">
+                    <button type="button" class="btn btn-secondary btn-sm" :disabled="busyId === bot._id" @click="toggleAccess(bot)">
+                      {{ editingAccessId === bot._id ? t('bots.close_access') : t('bots.manage_access') }}
+                    </button>
                     <button type="button" class="btn btn-secondary btn-sm" :disabled="busyId === bot._id" @click="updateToken(bot, 'rotate')">
                       {{ bot.hasToken ? t('bots.rotate_token') : t('bots.issue_token') }}
                     </button>
@@ -98,6 +101,35 @@
                     </button>
                   </div>
                 </div>
+
+                <!-- Active permission badges summary -->
+                <div class="bot-scopes">
+                  <template v-if="bot.permissions.length > 0">
+                    <span v-for="perm in bot.permissions" :key="perm" class="scope-pill">{{ t(`bots.perm.${perm}.label`) }}</span>
+                  </template>
+                  <span v-else class="scope-empty">{{ t('bots.perm_none') }}</span>
+                </div>
+
+                <!-- Inline Access Management checkboxes -->
+                <form v-if="editingAccessId === bot._id" class="access-panel" @submit.prevent="saveAccess(bot)">
+                  <div class="access-grid">
+                    <label v-for="perm in BOT_PERMISSIONS" :key="perm" class="perm-check">
+                      <input
+                        v-model="accessDraft"
+                        type="checkbox"
+                        :value="perm"
+                      >
+                      <span class="perm-check-text">
+                        <strong>{{ t(`bots.perm.${perm}.label`) }} <code class="perm-code">{{ perm }}</code></strong>
+                        <span>{{ t(`bots.perm.${perm}.desc`) }}</span>
+                      </span>
+                    </label>
+                  </div>
+                  <div class="access-actions">
+                    <button type="submit" class="btn btn-primary btn-sm" :disabled="busyId === bot._id">{{ t('bots.save_access') }}</button>
+                    <button type="button" class="btn btn-ghost btn-sm" @click="editingAccessId = null">{{ t('bots.cancel') }}</button>
+                  </div>
+                </form>
 
                 <!-- Inline Discord re-sync form -->
                 <form v-if="syncingBotId === bot._id" class="sync-form" @submit.prevent="syncBot(bot)">
@@ -195,6 +227,23 @@ curl -X POST {{ siteOrigin }}/api/mods/&lt;slug&gt;/versions \
               <p class="form-help-text">{{ t('bots.discord_token_help') }}</p>
             </div>
 
+            <div class="form-group">
+              <span class="perm-group-label">{{ t('bots.initial_permissions') }}</span>
+              <div class="register-perms">
+                <label v-for="perm in BOT_PERMISSIONS" :key="perm" class="perm-check perm-check-compact">
+                  <input
+                    v-model="registerPermissions"
+                    type="checkbox"
+                    :value="perm"
+                  >
+                  <span class="perm-check-text">
+                    <strong>{{ t(`bots.perm.${perm}.label`) }}</strong>
+                    <span>{{ t(`bots.perm.${perm}.desc`) }}</span>
+                  </span>
+                </label>
+              </div>
+            </div>
+
             <p v-if="formError" class="text-danger" role="alert">{{ formError }}</p>
 
             <button type="submit" class="btn btn-primary" :disabled="submitting">
@@ -227,6 +276,18 @@ interface BotOwnerInfo {
   isAdmin: boolean
 }
 
+const BOT_PERMISSIONS = [
+  'owner:access',
+  'mods:auto_approve',
+  'mods:create',
+  'mods:edit',
+  'versions:manage',
+  'orgs:manage',
+  'admin:moderate'
+] as const
+
+type BotPermission = typeof BOT_PERMISSIONS[number]
+
 interface BotItem {
   _id: string
   discordId: string
@@ -234,6 +295,7 @@ interface BotItem {
   globalName?: string
   avatar?: string
   isBot: true
+  permissions: BotPermission[]
   isVerifiedDeveloper: boolean
   hasToken: boolean
   isMine: boolean
@@ -249,9 +311,12 @@ const { user, loading: authLoading } = useAuth()
 const bots = ref<BotItem[]>([])
 const loadingBots = ref(false)
 const discordBotToken = ref('')
+const registerPermissions = ref<BotPermission[]>(['owner:access', 'mods:auto_approve', 'versions:manage'])
 const submitting = ref(false)
 const formError = ref('')
 const busyId = ref<string | null>(null)
+const editingAccessId = ref<string | null>(null)
+const accessDraft = ref<BotPermission[]>([])
 const syncingBotId = ref<string | null>(null)
 const syncDiscordToken = ref('')
 const issuedToken = ref<{ botName: string; token: string } | null>(null)
@@ -290,7 +355,7 @@ const registerBot = async () => {
   try {
     const res = await $fetch<{ bot: BotItem; token: string }>('/api/bots', {
       method: 'POST',
-      body: { discordBotToken: discordBotToken.value }
+      body: { discordBotToken: discordBotToken.value, permissions: registerPermissions.value }
     })
     bots.value = [res.bot, ...bots.value]
     issuedToken.value = { botName: res.bot.globalName || res.bot.username, token: res.token }
@@ -324,6 +389,33 @@ const updateToken = async (bot: BotItem, action: 'rotate' | 'revoke') => {
   }
 }
 
+const toggleAccess = (bot: BotItem) => {
+  if (editingAccessId.value === bot._id) {
+    editingAccessId.value = null
+  } else {
+    editingAccessId.value = bot._id
+    accessDraft.value = [...bot.permissions]
+    syncingBotId.value = null
+  }
+}
+
+const saveAccess = async (bot: BotItem) => {
+  busyId.value = bot._id
+  try {
+    const res = await $fetch<{ permissions: BotPermission[]; isVerifiedDeveloper: boolean }>(`/api/bots/${bot._id}/permissions`, {
+      method: 'PUT',
+      body: { permissions: accessDraft.value }
+    })
+    bot.permissions = res.permissions
+    bot.isVerifiedDeveloper = res.isVerifiedDeveloper
+    editingAccessId.value = null
+  } catch (e) {
+    window.alert(errorMessage(e, t('bots.action_error')))
+  } finally {
+    busyId.value = null
+  }
+}
+
 const toggleSync = (id: string) => {
   if (syncingBotId.value === id) {
     syncingBotId.value = null
@@ -331,6 +423,7 @@ const toggleSync = (id: string) => {
   } else {
     syncingBotId.value = id
     syncDiscordToken.value = ''
+    editingAccessId.value = null
   }
 }
 
@@ -568,6 +661,117 @@ useSeoMeta({ title: () => `${t('bots.title')} - modlist.org`, robots: 'noindex' 
   flex-wrap: wrap;
 }
 
+.bot-scopes {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+  padding-left: 62px;
+}
+
+.scope-pill {
+  display: inline-flex;
+  align-items: center;
+  height: 22px;
+  padding: 0 8px;
+  border-radius: 4px;
+  background: var(--surface-2);
+  color: var(--text-secondary);
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.scope-empty {
+  font-size: 12px;
+  color: var(--text-tertiary);
+}
+
+.access-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  margin-left: 62px;
+  padding: 16px;
+  border-radius: var(--radius-lg);
+  background: var(--surface);
+}
+
+.access-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px 16px;
+}
+
+.perm-group-label {
+  display: block;
+  margin-bottom: 8px;
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--text);
+}
+
+.register-perms {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.perm-check {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  cursor: pointer;
+}
+
+.perm-check input[type="checkbox"] {
+  width: 16px;
+  height: 16px;
+  margin-top: 2px;
+  accent-color: var(--accent);
+  flex-shrink: 0;
+  cursor: pointer;
+}
+
+.perm-check-text {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.perm-check-text strong {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--text);
+}
+
+.perm-check-text span {
+  font-size: 12px;
+  line-height: 1.4;
+  color: var(--text-secondary);
+}
+
+.perm-check-compact .perm-check-text span {
+  font-size: 11.5px;
+}
+
+.perm-code {
+  font-family: var(--font-outlier);
+  font-size: 11px;
+  font-weight: 500;
+  color: var(--text-tertiary);
+}
+
+.access-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
 .sync-form {
   display: flex;
   align-items: center;
@@ -731,8 +935,19 @@ useSeoMeta({ title: () => `${t('bots.title')} - modlist.org`, robots: 'noindex' 
     grid-template-columns: 1fr;
   }
 
+  .bot-scopes,
+  .access-panel,
   .sync-form {
+    margin-left: 0;
     padding-left: 0;
+  }
+
+  .access-panel {
+    padding: 16px;
+  }
+
+  .access-grid {
+    grid-template-columns: 1fr;
   }
 }
 </style>

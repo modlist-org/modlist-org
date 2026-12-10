@@ -5,6 +5,7 @@ import { normalizeVersionString, parseVersionInput } from '../../../utils/mod-pl
 import { canManageMod, findBranch, findModBySlug, hydrateMods } from '../../../utils/mod-repo'
 import type { ModDto } from '../../../utils/mod-repo'
 import { runInBackground, sendAdminPendingWebhook, sendDiscordWebhook } from '../../../utils/webhook'
+import { requireBotPermission } from '../../../utils/bot'
 
 export default defineEventHandler(async (event) => {
   const slug = getRouterParam(event, 'slug')?.toLowerCase()
@@ -16,6 +17,7 @@ export default defineEventHandler(async (event) => {
       statusMessage: 'You must be logged in to submit a mod update.'
     })
   }
+  requireBotPermission(currentUser, 'versions:manage')
 
   if (!slug) {
     throw createError({

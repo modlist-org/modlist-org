@@ -1,6 +1,6 @@
 import { and, asc, eq, inArray, or, sql } from 'drizzle-orm'
-import { mods, modBranches, modCollaborators, modDependencies, modVersions, organizationMembers, organizations, users } from '../db/schema'
-import type { ModBranchRow, ModRow, ModVersionRow, PendingModEdit, UserRow, Category, Game, ModTranslations } from '../db/schema'
+import { mods, modBranches, modCollaborators, modDependencies, modVersions, organizationMembers, organizations, users, normalizeBotPermissions } from '../db/schema'
+import type { BotPermission, ModBranchRow, ModRow, ModVersionRow, PendingModEdit, UserRow, Category, Game, ModTranslations } from '../db/schema'
 import type { Db } from './db'
 import { inChunks } from './db'
 import { MOD_LOADERS, MOD_PLATFORMS, versionFiles } from './mod-platform'
@@ -102,13 +102,14 @@ export function toPublicUser(user: UserRow, ownerMap?: Map<string, UserRow>): Pu
     }
   }
   const owner = user.botOwnerId ? ownerMap?.get(user.botOwnerId) : undefined
+  const perms = normalizeBotPermissions(user.botPermissions)
   return {
     _id: user.id,
     username: user.username,
     globalName: user.globalName ?? undefined,
     avatar: user.avatar ?? undefined,
-    // Bots inherit verified status live from their parent admin
-    isVerifiedDeveloper: owner ? (owner.isVerifiedDeveloper || owner.isAdmin) : user.isVerifiedDeveloper,
+    // Verified badge/status applies only when the bot was granted `mods:auto_approve`
+    isVerifiedDeveloper: perms.includes('mods:auto_approve') && Boolean(owner ? (owner.isVerifiedDeveloper || owner.isAdmin) : user.isVerifiedDeveloper),
     isBot: true,
     botOwner: owner
       ? { _id: owner.id, username: owner.username, globalName: owner.globalName ?? undefined, avatar: owner.avatar ?? undefined }
@@ -280,8 +281,8 @@ export function stripDownloadUrls(version: VersionDto) {
   }
 }
 
-// Owners, admins, accepted collaborators and accepted members of the owning organization (bots inherit from their owner)
-export function isModManager(mod: ModDto, user: { id: string; isAdmin: boolean; botOwnerId?: string | null } | null | undefined) {
+// Owners, admins, accepted collaborators and accepted members of the owning organization (bots inherit when `owner:access` is granted)
+export function isModManager(mod: ModDto, user: { id: string; isAdmin: boolean; isBot?: boolean; botOwnerId?: string | null; botPermissions?: BotPermission[] } | null | undefined) {
   if (!user) return false
   if (user.isAdmin) return true
   const ids = actingUserIds(user)
@@ -327,7 +328,7 @@ export async function getDependencyIds(db: Db, modId: string) {
 }
 
 // Owner of the mod: its organization's owners when an organization owns it (like GitHub), else the author
-export async function isModOwner(db: Db, mod: ModRow, user: { id: string; isAdmin: boolean; botOwnerId?: string | null }) {
+export async function isModOwner(db: Db, mod: ModRow, user: { id: string; isAdmin: boolean; isBot?: boolean; botOwnerId?: string | null; botPermissions?: BotPermission[] }) {
   if (user.isAdmin) return true
   const ids = actingUserIds(user)
   return mod.organizationId
@@ -335,7 +336,7 @@ export async function isModOwner(db: Db, mod: ModRow, user: { id: string; isAdmi
     : (!!mod.authorId && ids.includes(mod.authorId))
 }
 
-export async function canManageMod(db: Db, mod: ModRow, user: { id: string; isAdmin: boolean; botOwnerId?: string | null }) {
+export async function canManageMod(db: Db, mod: ModRow, user: { id: string; isAdmin: boolean; isBot?: boolean; botOwnerId?: string | null; botPermissions?: BotPermission[] }) {
   // An organization-owned mod has no author; access comes from membership
   const ids = actingUserIds(user)
   if (user.isAdmin || (!mod.organizationId && !!mod.authorId && ids.includes(mod.authorId))) return true

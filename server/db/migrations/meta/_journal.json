@@ -78,6 +78,13 @@
       "when": 1796873439989,
       "tag": "0010_bot_accounts",
       "breakpoints": true
+    },
+    {
+      "idx": 11,
+      "version": "6",
+      "when": 1796876089319,
+      "tag": "0011_bot_permissions",
+      "breakpoints": true
     }
   ]
 }

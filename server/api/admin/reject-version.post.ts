@@ -1,10 +1,10 @@
 import { and, eq } from 'drizzle-orm'
 import { mods, modVersions } from '../../db/schema'
 import { useDb } from '../../utils/db'
-import { requireAdmin, rethrowOr500 } from '../../utils/admin'
+import { requireModerator, rethrowOr500 } from '../../utils/admin'
 
 export default defineEventHandler(async (event) => {
-  requireAdmin(event)
+  requireModerator(event)
 
   const { modId, versionId, reason } = await readBody(event)
   if (!modId || !versionId) {

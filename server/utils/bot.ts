@@ -1,5 +1,6 @@
 import { discordAvatarUrl } from './discord'
 import type { DiscordUserResponse } from './discord'
+import type { BotPermission } from '../db/schema'
 
 export const BOT_TOKEN_PREFIX = 'mlbot_'
 
@@ -17,9 +18,26 @@ export async function hashBotToken(token: string): Promise<string> {
   return Array.from(new Uint8Array(digest), (b) => b.toString(16).padStart(2, '0')).join('')
 }
 
-// IDs whose mod/organization permissions apply to this user (owner -> bot inheritance)
-export function actingUserIds(user: { id: string; botOwnerId?: string | null }): string[] {
-  return user.botOwnerId ? [user.id, user.botOwnerId] : [user.id]
+// IDs whose mod/organization permissions apply to this user (owner -> bot only when `owner:access` is granted)
+export function actingUserIds(user: { id: string; isBot?: boolean; botOwnerId?: string | null; botPermissions?: BotPermission[] }): string[] {
+  if (user.isBot && user.botOwnerId && user.botPermissions?.includes('owner:access')) {
+    return [user.id, user.botOwnerId]
+  }
+  return [user.id]
+}
+
+// Enforce a bot scope; human users pass through unchanged
+export function requireBotPermission(
+  user: { isBot?: boolean; botPermissions?: BotPermission[] } | null | undefined,
+  permission: BotPermission
+) {
+  if (!user?.isBot) return
+  if (!user.botPermissions?.includes(permission)) {
+    throw createError({
+      statusCode: 403,
+      statusMessage: `This bot does not have the "${permission}" permission.`
+    })
+  }
 }
 
 export interface DiscordBotProfile {

@@ -1,5 +1,5 @@
 import { eq } from 'drizzle-orm'
-import { users } from '../../db/schema'
+import { users, normalizeBotPermissions } from '../../db/schema'
 import { useDb, newId } from '../../utils/db'
 import { requireAdmin, rethrowOr500 } from '../../utils/admin'
 import { fetchDiscordBotProfile, hashBotToken, newBotToken } from '../../utils/bot'
@@ -20,6 +20,8 @@ export default defineEventHandler(async (event) => {
       })
     }
 
+    const permissions = normalizeBotPermissions(body?.permissions)
+    const isVerified = permissions.includes('mods:auto_approve') && (currentUser.isVerifiedDeveloper || currentUser.isAdmin)
     const token = newBotToken()
     const tokenHash = await hashBotToken(token)
     const now = new Date()
@@ -30,10 +32,11 @@ export default defineEventHandler(async (event) => {
       username: profile.username,
       globalName: profile.globalName,
       avatar: profile.avatar,
-      isVerifiedDeveloper: currentUser.isVerifiedDeveloper || currentUser.isAdmin,
+      isVerifiedDeveloper: isVerified,
       isAdmin: false,
       isBot: true,
       botOwnerId: currentUser.id,
+      botPermissions: permissions,
       botTokenHash: tokenHash,
       lastSyncedAt: now,
       createdAt: now
@@ -50,7 +53,8 @@ export default defineEventHandler(async (event) => {
         globalName: created.globalName ?? created.username,
         avatar: created.avatar ?? undefined,
         isBot: true,
-        isVerifiedDeveloper: currentUser.isVerifiedDeveloper || currentUser.isAdmin,
+        permissions,
+        isVerifiedDeveloper: isVerified,
         hasToken: true,
         isMine: true,
         ownerActive: true,

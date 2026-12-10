@@ -2,6 +2,7 @@ import { organizationMembers, organizations } from '../../db/schema'
 import { newId, useDb } from '../../utils/db'
 import { formatOrgSlug, parseOrgName } from '../../utils/org'
 import { storeLogo } from '../../utils/logo'
+import { requireBotPermission } from '../../utils/bot'
 
 // Any logged-in user can create an organization and becomes its first owner
 export default defineEventHandler(async (event) => {
@@ -9,6 +10,7 @@ export default defineEventHandler(async (event) => {
   if (!currentUser) {
     throw createError({ statusCode: 401, statusMessage: 'You must be logged in to create an organization.' })
   }
+  requireBotPermission(currentUser, 'orgs:manage')
 
   const body = await readBody(event) ?? {}
   const name = parseOrgName(body.name)

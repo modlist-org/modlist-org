@@ -2,7 +2,7 @@ import { and, eq, inArray } from 'drizzle-orm'
 import { mods, modCollaborators, organizationMembers } from '../../../db/schema'
 import { useDb } from '../../../utils/db'
 import { applyUserTransfer, findModBySlug, isModOwner, isOrgMember, validateUserIds } from '../../../utils/mod-repo'
-import { actingUserIds } from '../../../utils/bot'
+import { actingUserIds, requireBotPermission } from '../../../utils/bot'
 
 // GitHub-style transfer. Body: { toUserId } offers the mod to a user (they accept; admins transfer at once),
 // { organizationId } moves it into an organization you belong to (null moves it out), { cancel: true } withdraws an offer.
@@ -13,6 +13,7 @@ export default defineEventHandler(async (event) => {
   if (!currentUser) {
     throw createError({ statusCode: 401, statusMessage: 'You must be logged in to transfer a mod.' })
   }
+  requireBotPermission(currentUser, 'mods:edit')
   const db = useDb(event)
   const mod = slug ? await findModBySlug(db, slug) : undefined
   if (!mod) {

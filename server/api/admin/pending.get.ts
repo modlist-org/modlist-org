@@ -1,11 +1,11 @@
 import { and, desc, eq, inArray, isNotNull, sql } from 'drizzle-orm'
 import { mods, modVersions } from '../../db/schema'
 import { useDb } from '../../utils/db'
-import { requireAdmin, rethrowOr500 } from '../../utils/admin'
+import { requireModerator, rethrowOr500 } from '../../utils/admin'
 import { byNewest, hydrateMods } from '../../utils/mod-repo'
 
 export default defineEventHandler(async (event) => {
-  requireAdmin(event)
+  requireModerator(event)
 
   try {
     const db = useDb(event)

@@ -17,6 +17,7 @@ export interface AuthUser {
   isAdmin: boolean
   isBot?: boolean
   botOwnerId?: string | null
+  botPermissions?: string[]
   botOwner?: AuthBotOwner | null
 }
 

@@ -4,11 +4,13 @@ import { validateUserIds } from '../../../utils/mod-repo'
 import { loadOrg, parseOrgName, requireOrgOwner } from '../../../utils/org'
 import { storeLogo } from '../../../utils/logo'
 import type { OrgRole } from '../../../utils/org'
+import { requireBotPermission } from '../../../utils/bot'
 
 // Owners edit details and the member list; new members get a pending invitation they must accept
 export default defineEventHandler(async (event) => {
   const ctx = await loadOrg(event)
   requireOrgOwner(ctx)
+  requireBotPermission(ctx.user, 'orgs:manage')
   const { db, org, members } = ctx
 
   const body = await readBody(event) ?? {}

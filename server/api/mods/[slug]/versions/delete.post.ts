@@ -2,6 +2,7 @@ import { and, eq } from 'drizzle-orm'
 import { mods, modVersions } from '../../../../db/schema'
 import { useDb } from '../../../../utils/db'
 import { canManageMod, findModBySlug } from '../../../../utils/mod-repo'
+import { requireBotPermission } from '../../../../utils/bot'
 
 export default defineEventHandler(async (event) => {
   const slug = getRouterParam(event, 'slug')?.toLowerCase()
@@ -13,6 +14,7 @@ export default defineEventHandler(async (event) => {
       statusMessage: 'You must be logged in to delete a version submission.'
     })
   }
+  requireBotPermission(currentUser, 'versions:manage')
 
   if (!slug) {
     throw createError({

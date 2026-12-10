@@ -7,6 +7,24 @@ export const CATEGORIES = ['ui', 'gameplay', 'utility', 'visuals', 'library'] as
 
 export const LOCALES = ['en-US', 'ko-KR', 'zh-CN'] as const
 
+export const BOT_PERMISSIONS = [
+  'owner:access',
+  'mods:auto_approve',
+  'mods:create',
+  'mods:edit',
+  'versions:manage',
+  'orgs:manage',
+  'admin:moderate'
+] as const
+
+export type BotPermission = typeof BOT_PERMISSIONS[number]
+
+export function normalizeBotPermissions(value: unknown): BotPermission[] {
+  if (!Array.isArray(value)) return []
+  const set = new Set(value.filter((v): v is BotPermission => typeof v === 'string' && (BOT_PERMISSIONS as readonly string[]).includes(v)))
+  return BOT_PERMISSIONS.filter((p) => set.has(p))
+}
+
 export type Game = typeof GAMES[number]
 export type Locale = typeof LOCALES[number]
 
@@ -91,6 +109,8 @@ export const users = sqliteTable('users', {
   isBot: integer('is_bot', { mode: 'boolean' }).notNull().default(false),
   // Parent admin user id for bot accounts (owner -> bot inheritance); null for human users
   botOwnerId: text('bot_owner_id'),
+  // Explicit permission scopes granted to this bot by its parent owner
+  botPermissions: text('bot_permissions', { mode: 'json' }).$type<BotPermission[]>().notNull().default(sql`'[]'`),
   // SHA-256 hex digest of the active `mlbot_*` API token; null for humans or revoked bots
   botTokenHash: text('bot_token_hash'),
   lastSyncedAt: integer('last_synced_at', { mode: 'timestamp_ms' }),
