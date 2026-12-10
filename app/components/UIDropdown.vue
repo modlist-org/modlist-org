@@ -127,8 +127,8 @@ const updatePosition = () => {
     closeMenu(false)
     return
   }
-  const viewportW = window.innerWidth
-  const viewportH = window.innerHeight
+  const viewportW = document.documentElement.clientWidth || window.innerWidth
+  const viewportH = document.documentElement.clientHeight || window.innerHeight
   const spaceBelow = viewportH - rect.bottom
   const spaceAbove = rect.top
   const shouldFlipUp = spaceBelow < 220 && spaceAbove > spaceBelow
@@ -147,9 +147,15 @@ const updatePosition = () => {
   }
 
   if (shouldAlignRight) {
-    style.right = `${Math.max(8, viewportW - rect.right)}px`
+    // Anchor from left + translateX(-100%) so right-edge scrollbars/gutters never shift the menu.
+    const anchorRight = Math.min(viewportW - 8, rect.right)
+    style.left = `${anchorRight}px`
+    style.transform = 'translateX(-100%)'
+    style.maxWidth = `${Math.max(120, anchorRight - 8)}px`
   } else {
-    style.left = `${Math.max(8, rect.left)}px`
+    const anchorLeft = Math.max(8, rect.left)
+    style.left = `${anchorLeft}px`
+    style.maxWidth = `${Math.max(120, viewportW - anchorLeft - 8)}px`
   }
 
   listStyle.value = style
@@ -325,7 +331,7 @@ onBeforeUnmount(() => {
   position: fixed;
   z-index: calc(var(--z-modal) + 20);
   width: max-content;
-  max-width: calc(100vw - 16px);
+  max-width: calc(100% - 16px);
   overflow-y: auto;
   display: flex;
   flex-direction: column;

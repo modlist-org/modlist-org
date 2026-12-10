@@ -324,8 +324,8 @@ watch([tooltipX, tooltipY, tooltipVisible, tooltipText], () => {
   nextTick(() => {
     if (!tooltipRef.value) return
     const rect = tooltipRef.value.getBoundingClientRect()
-    const viewportWidth = window.innerWidth
-    const viewportHeight = window.innerHeight
+    const viewportWidth = document.documentElement.clientWidth || window.innerWidth
+    const viewportHeight = document.documentElement.clientHeight || window.innerHeight
 
     let x = tooltipX.value
     let y = tooltipY.value
