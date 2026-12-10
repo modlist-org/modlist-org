@@ -36,48 +36,52 @@
       </svg>
     </button>
 
-    <Transition :css="false" v-bind="expandHooks">
-      <div
-        v-if="isExpanded"
-        :id="listboxId"
-        role="listbox"
-        class="ui-dropdown-list"
-        :class="{ 'is-flipped-up': flipUp, 'is-align-right': alignRight }"
-      >
-        <button
-          v-for="(item, idx) in values"
-          :id="`${listboxId}-opt-${idx}`"
-          :key="idx"
-          type="button"
-          role="option"
-          class="ui-dropdown-option"
-          :class="{ 'is-selected': item === modelValue, 'is-active': idx === activeIndex }"
-          :aria-selected="item === modelValue"
-          @click="selectItem(item)"
-          @mouseenter="activeIndex = idx"
+    <Teleport v-if="isMounted" to="body">
+      <Transition :css="false" v-bind="expandHooks">
+        <div
+          v-if="isExpanded"
+          :id="listboxId"
+          ref="listRef"
+          role="listbox"
+          class="ui-dropdown-list"
+          :style="listStyle"
+          @click.stop
         >
-          <span class="ui-dropdown-option-text">{{ display(item) }}</span>
-          <svg
-            v-if="item === modelValue"
-            aria-hidden="true"
-            class="ui-dropdown-check"
-            viewBox="0 0 16 16"
-            fill="none"
-            stroke="currentColor"
-            stroke-width="2"
-            stroke-linecap="round"
-            stroke-linejoin="round"
+          <button
+            v-for="(item, idx) in values"
+            :id="`${listboxId}-opt-${idx}`"
+            :key="idx"
+            type="button"
+            role="option"
+            class="ui-dropdown-option"
+            :class="{ 'is-selected': item === modelValue, 'is-active': idx === activeIndex }"
+            :aria-selected="item === modelValue"
+            @click="selectItem(item)"
+            @mouseenter="activeIndex = idx"
           >
-            <path d="m3.5 8.5 3 3 6-6.5" />
-          </svg>
-        </button>
-      </div>
-    </Transition>
+            <span class="ui-dropdown-option-text">{{ display(item) }}</span>
+            <svg
+              v-if="item === modelValue"
+              aria-hidden="true"
+              class="ui-dropdown-check"
+              viewBox="0 0 16 16"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+            >
+              <path d="m3.5 8.5 3 3 6-6.5" />
+            </svg>
+          </button>
+        </div>
+      </Transition>
+    </Teleport>
   </div>
 </template>
 
 <script setup lang="ts" generic="T">
-import { computed, nextTick, onBeforeUnmount, onMounted, ref, useId } from 'vue'
+import { computed, nextTick, onBeforeUnmount, onMounted, ref, useId, type CSSProperties } from 'vue'
 import { expandHooks } from '../utils/expandHooks'
 
 const props = defineProps<{
@@ -98,12 +102,13 @@ const emit = defineEmits<{
 }>()
 
 const listboxId = `uidropdown-${useId()}`
+const isMounted = ref(false)
 const isExpanded = ref(false)
 const activeIndex = ref(-1)
-const flipUp = ref(false)
-const alignRight = ref(false)
 const containerRef = ref<HTMLElement | null>(null)
 const triggerRef = ref<HTMLButtonElement | null>(null)
+const listRef = ref<HTMLElement | null>(null)
+const listStyle = ref<CSSProperties>({})
 
 const isDisabled = computed(() => Boolean(props.disabled || props.blocked))
 
@@ -118,22 +123,61 @@ const isPlaceholder = computed(() => !props.display(props.modelValue) && Boolean
 const updatePosition = () => {
   if (!triggerRef.value || typeof window === 'undefined') return
   const rect = triggerRef.value.getBoundingClientRect()
-  const spaceBelow = window.innerHeight - rect.bottom
+  if (rect.width === 0 && rect.height === 0) {
+    closeMenu(false)
+    return
+  }
+  const viewportW = window.innerWidth
+  const viewportH = window.innerHeight
+  const spaceBelow = viewportH - rect.bottom
   const spaceAbove = rect.top
-  flipUp.value = spaceBelow < 220 && spaceAbove > spaceBelow
-  alignRight.value = rect.left > window.innerWidth * 0.55
+  const shouldFlipUp = spaceBelow < 220 && spaceAbove > spaceBelow
+  const shouldAlignRight = rect.left > viewportW * 0.55
+  const availableHeight = Math.max(120, (shouldFlipUp ? spaceAbove : spaceBelow) - 16)
+
+  const style: CSSProperties = {
+    minWidth: `${rect.width}px`,
+    maxHeight: `${Math.min(260, availableHeight)}px`
+  }
+
+  if (shouldFlipUp) {
+    style.bottom = `${Math.max(8, viewportH - rect.top + 6)}px`
+  } else {
+    style.top = `${Math.max(8, rect.bottom + 6)}px`
+  }
+
+  if (shouldAlignRight) {
+    style.right = `${Math.max(8, viewportW - rect.right)}px`
+  } else {
+    style.left = `${Math.max(8, rect.left)}px`
+  }
+
+  listStyle.value = style
+}
+
+const bindPositionListeners = () => {
+  window.addEventListener('scroll', updatePosition, { passive: true, capture: true })
+  window.addEventListener('resize', updatePosition, { passive: true })
+}
+
+const unbindPositionListeners = () => {
+  window.removeEventListener('scroll', updatePosition, { capture: true })
+  window.removeEventListener('resize', updatePosition)
 }
 
 const openMenu = () => {
   if (isDisabled.value) return
   updatePosition()
   isExpanded.value = true
+  bindPositionListeners()
   const currentIdx = props.values.findIndex((item) => item === props.modelValue)
   activeIndex.value = currentIdx >= 0 ? currentIdx : 0
 }
 
 const closeMenu = (restoreFocus = false) => {
+  if (!isExpanded.value) return
   isExpanded.value = false
+  unbindPositionListeners()
   if (restoreFocus) {
     nextTick(() => triggerRef.value?.focus())
   }
@@ -191,17 +235,20 @@ const onKeydown = (e: KeyboardEvent) => {
 }
 
 const handleClickOutside = (event: MouseEvent) => {
-  if (isExpanded.value && containerRef.value && !containerRef.value.contains(event.target as Node)) {
-    closeMenu(false)
-  }
+  if (!isExpanded.value) return
+  const target = event.target as Node
+  if (containerRef.value?.contains(target) || listRef.value?.contains(target)) return
+  closeMenu(false)
 }
 
 onMounted(() => {
+  isMounted.value = true
   document.addEventListener('click', handleClickOutside)
 })
 
 onBeforeUnmount(() => {
   document.removeEventListener('click', handleClickOutside)
+  unbindPositionListeners()
 })
 </script>
 
@@ -275,14 +322,10 @@ onBeforeUnmount(() => {
 }
 
 .ui-dropdown-list {
-  position: absolute;
-  top: calc(100% + 6px);
-  left: 0;
-  z-index: var(--z-dropdown);
-  min-width: 100%;
+  position: fixed;
+  z-index: calc(var(--z-modal) + 20);
   width: max-content;
-  max-width: min(320px, 90vw);
-  max-height: 260px;
+  max-width: calc(100vw - 16px);
   overflow-y: auto;
   display: flex;
   flex-direction: column;
@@ -291,16 +334,6 @@ onBeforeUnmount(() => {
   border: var(--rule-hair) solid var(--border-strong);
   border-radius: var(--radius-card);
   box-shadow: var(--shadow-pop);
-}
-
-.ui-dropdown-list.is-flipped-up {
-  top: auto;
-  bottom: calc(100% + 6px);
-}
-
-.ui-dropdown-list.is-align-right {
-  left: auto;
-  right: 0;
 }
 
 .ui-dropdown-option {
