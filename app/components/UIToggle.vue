@@ -117,7 +117,11 @@ const onChange = (event: Event) => {
   border: 3px solid currentColor;
   color: var(--text-tertiary);
   pointer-events: none;
-  transition: color var(--dur-fast) var(--ease-out);
+  transition: color var(--dur-fast) var(--ease-effects-fast), transform var(--dur-spatial-fast) var(--ease-spatial-fast);
+}
+
+.ui-toggle:active:not(.is-disabled) .ui-toggle-indicator {
+  transform: scale(0.92);
 }
 
 .ui-toggle-indicator::after {
@@ -128,7 +132,7 @@ const onChange = (event: Event) => {
   background-color: currentColor;
   transform: scale(0);
   opacity: 0;
-  transition: transform var(--dur-fast) var(--ease-out), opacity var(--dur-fast) var(--ease-out);
+  transition: transform var(--dur-spatial-fast) var(--ease-spatial-fast), opacity var(--dur-fast) var(--ease-effects-fast);
 }
 
 .ui-toggle:hover:not(.is-disabled) .ui-toggle-indicator:not(.is-active) {

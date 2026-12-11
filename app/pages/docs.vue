@@ -958,11 +958,11 @@ pre {
 
 @media (prefers-reduced-motion: no-preference) {
   .endpoint-summary::before {
-    transition: rotate var(--dur-base) var(--ease-out), background-color var(--dur-fast) var(--ease-out);
+    transition: rotate var(--dur-spatial-fast) var(--ease-spatial-fast), background-color var(--dur-fast) var(--ease-effects-fast);
   }
 
   .endpoint-item::details-content {
-    transition: block-size var(--dur-panel) var(--ease-out), content-visibility var(--dur-panel) allow-discrete, display var(--dur-panel) allow-discrete;
+    transition: block-size var(--dur-spatial) var(--ease-spatial), content-visibility var(--dur-spatial) allow-discrete, display var(--dur-spatial) allow-discrete;
   }
 }
 

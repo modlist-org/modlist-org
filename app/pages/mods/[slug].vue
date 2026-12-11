@@ -593,7 +593,7 @@
     </div>
 
     <!-- App Recommendation Modal -->
-    <transition name="modal-fade">
+    <transition name="modal-fade" :duration="{ enter: 500, leave: 200 }">
       <div v-if="showAppRecommendModal" class="modal-overlay" @click.self="showAppRecommendModal = false">
         <div class="app-recommend-card" role="dialog" aria-modal="true">
           <button type="button" class="btn btn-ghost btn-icon modal-close-btn" aria-label="Close modal" @click="showAppRecommendModal = false">
@@ -1968,7 +1968,7 @@ a.creator-link:hover .creator-name {
   border-right: 1.5px solid currentColor;
   border-bottom: 1.5px solid currentColor;
   transform: rotate(-45deg);
-  transition: transform var(--dur-fast) var(--ease-out);
+  transition: transform var(--dur-spatial-fast) var(--ease-spatial-fast);
 }
 
 .version-changelog[open] summary::before {
@@ -2388,7 +2388,7 @@ a.creator-link:hover .creator-name {
 
 .modal-fade-enter-active,
 .modal-fade-leave-active {
-  transition: opacity var(--dur-base) var(--ease-out);
+  transition: opacity var(--dur-base) var(--ease-effects);
 }
 
 .modal-fade-enter-from,
@@ -2396,14 +2396,17 @@ a.creator-link:hover .creator-name {
   opacity: 0;
 }
 
-.modal-fade-enter-active .app-recommend-card,
+.modal-fade-enter-active .app-recommend-card {
+  transition: transform var(--dur-spatial) var(--ease-spatial);
+}
+
 .modal-fade-leave-active .app-recommend-card {
-  transition: transform var(--dur-base) var(--ease-out);
+  transition: transform var(--dur-base) var(--ease-effects);
 }
 
 .modal-fade-enter-from .app-recommend-card,
 .modal-fade-leave-to .app-recommend-card {
-  transform: translateY(8px) scale(0.98);
+  transform: translateY(12px) scale(0.96);
 }
 
 @media (prefers-reduced-motion: reduce) {

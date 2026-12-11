@@ -219,7 +219,7 @@ const createOrg = async () => {
   height: 18px;
   color: var(--text-tertiary);
   flex-shrink: 0;
-  transition: transform var(--dur-fast) var(--ease-out), color var(--dur-fast) var(--ease-out);
+  transition: transform var(--dur-spatial-fast) var(--ease-spatial-fast), color var(--dur-fast) var(--ease-effects-fast);
 }
 
 .orgs-item:hover .orgs-chevron {

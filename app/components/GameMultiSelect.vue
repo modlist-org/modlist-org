@@ -223,7 +223,7 @@ onBeforeUnmount(() => document.removeEventListener('click', onDocumentClick))
   height: 18px;
   flex-shrink: 0;
   color: var(--text-secondary);
-  transition: transform var(--dur-panel) var(--ease-out), color var(--dur-fast) var(--ease-out);
+  transition: transform var(--dur-spatial-fast) var(--ease-spatial-fast), color var(--dur-fast) var(--ease-effects-fast);
 }
 
 .game-select-chevron.is-expanded {
@@ -327,7 +327,7 @@ onBeforeUnmount(() => document.removeEventListener('click', onDocumentClick))
   background-color: currentColor;
   transform: scale(0);
   opacity: 0;
-  transition: transform var(--dur-fast) var(--ease-out), opacity var(--dur-fast) var(--ease-out);
+  transition: transform var(--dur-spatial-fast) var(--ease-spatial-fast), opacity var(--dur-fast) var(--ease-effects-fast);
 }
 
 .game-select-row:hover .game-select-indicator:not(.is-active) {

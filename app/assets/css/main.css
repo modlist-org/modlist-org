@@ -178,12 +178,16 @@
   font-weight: 500;
   cursor: pointer;
   user-select: none;
-  transition: border-color var(--dur-fast) var(--ease-out), background-color var(--dur-fast) var(--ease-out);
+  transition: border-color var(--dur-fast) var(--ease-effects-fast), background-color var(--dur-fast) var(--ease-effects-fast), transform var(--dur-spatial-fast) var(--ease-spatial-fast);
 }
 
 .user-menu-trigger:hover {
   border-color: var(--accent);
   background: var(--color-control-hover);
+}
+
+.user-menu-trigger:active {
+  transform: scale(0.985);
 }
 
 .user-menu-trigger img {
@@ -205,7 +209,7 @@
   height: 16px;
   flex-shrink: 0;
   color: var(--text-secondary);
-  transition: transform var(--dur-panel) var(--ease-out), color var(--dur-fast) var(--ease-out);
+  transition: transform var(--dur-spatial-fast) var(--ease-spatial-fast), color var(--dur-fast) var(--ease-effects-fast);
 }
 
 .user-menu-chevron.is-expanded {
@@ -591,7 +595,11 @@
   white-space: nowrap;
   cursor: pointer;
   user-select: none;
-  transition: background-color var(--dur-fast) var(--ease-out), border-color var(--dur-fast) var(--ease-out), color var(--dur-fast) var(--ease-out);
+  transition: background-color var(--dur-fast) var(--ease-effects-fast), border-color var(--dur-fast) var(--ease-effects-fast), color var(--dur-fast) var(--ease-effects-fast), transform var(--dur-spatial-fast) var(--ease-spatial-fast);
+}
+
+.btn:active:not(:disabled) {
+  transform: scale(0.96);
 }
 
 .btn svg {
@@ -716,7 +724,11 @@
   font-weight: 500;
   white-space: nowrap;
   cursor: pointer;
-  transition: background-color var(--dur-fast) var(--ease-out), color var(--dur-fast) var(--ease-out);
+  transition: background-color var(--dur-fast) var(--ease-effects-fast), color var(--dur-fast) var(--ease-effects-fast), transform var(--dur-spatial-fast) var(--ease-spatial-fast);
+}
+
+.segmented-item:active {
+  transform: scale(0.97);
 }
 
 .segmented-item:hover {
@@ -1288,12 +1300,16 @@ label {
   font-weight: 500;
   white-space: nowrap;
   cursor: pointer;
-  transition: border-color var(--dur-fast) var(--ease-out), background-color var(--dur-fast) var(--ease-out);
+  transition: border-color var(--dur-fast) var(--ease-effects-fast), background-color var(--dur-fast) var(--ease-effects-fast), transform var(--dur-spatial-fast) var(--ease-spatial-fast);
 }
 
 .pagination-btn:hover:not(:disabled) {
   border-color: var(--accent);
   background-color: var(--color-control-hover);
+}
+
+.pagination-btn:active:not(:disabled) {
+  transform: scale(0.96);
 }
 
 .pagination-btn:disabled {
@@ -1320,12 +1336,16 @@ label {
   font-weight: 600;
   font-variant-numeric: tabular-nums;
   cursor: pointer;
-  transition: color var(--dur-fast) var(--ease-out), background-color var(--dur-fast) var(--ease-out), border-color var(--dur-fast) var(--ease-out);
+  transition: color var(--dur-fast) var(--ease-effects-fast), background-color var(--dur-fast) var(--ease-effects-fast), border-color var(--dur-fast) var(--ease-effects-fast), transform var(--dur-spatial-fast) var(--ease-spatial-fast);
 }
 
 .pagination-page-btn:hover {
   color: var(--text);
   border-color: var(--border-strong);
+}
+
+.pagination-page-btn:active {
+  transform: scale(0.94);
 }
 
 .pagination-page-btn.active {
@@ -1356,17 +1376,17 @@ label {
 }
 
 .tooltip-fade-enter-active {
-  transition: opacity var(--dur-fast) var(--ease-out);
-  transition-delay: 80ms;
+  transition: opacity var(--dur-fast) var(--ease-effects-fast) 80ms, transform var(--dur-spatial-fast) var(--ease-spatial-fast) 80ms;
 }
 
 .tooltip-fade-leave-active {
-  transition: opacity var(--dur-fast) var(--ease-out);
+  transition: opacity var(--dur-fast) var(--ease-effects-fast), transform var(--dur-fast) var(--ease-effects-fast);
 }
 
 .tooltip-fade-enter-from,
 .tooltip-fade-leave-to {
   opacity: 0;
+  transform: translateY(4px) scale(0.95);
 }
 
 /* ==========================================================================

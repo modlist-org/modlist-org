@@ -317,12 +317,16 @@ onBeforeUnmount(() => {
   text-align: left;
   cursor: pointer;
   user-select: none;
-  transition: border-color var(--dur-fast) var(--ease-out), background-color var(--dur-fast) var(--ease-out);
+  transition: border-color var(--dur-fast) var(--ease-effects-fast), background-color var(--dur-fast) var(--ease-effects-fast), transform var(--dur-spatial-fast) var(--ease-spatial-fast);
 }
 
 .ui-dropdown-trigger:hover:not(:disabled) {
   border-color: var(--accent);
   background-color: var(--color-control-hover);
+}
+
+.ui-dropdown-trigger:active:not(:disabled) {
+  transform: scale(0.985);
 }
 
 .ui-dropdown.is-expanded .ui-dropdown-trigger {
@@ -349,7 +353,7 @@ onBeforeUnmount(() => {
   height: 16px;
   flex-shrink: 0;
   color: var(--text-secondary);
-  transition: transform var(--dur-panel) var(--ease-out), color var(--dur-fast) var(--ease-out);
+  transition: transform var(--dur-spatial-fast) var(--ease-spatial-fast), color var(--dur-fast) var(--ease-effects-fast);
 }
 
 .ui-dropdown-chevron.is-expanded {
