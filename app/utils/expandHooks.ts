@@ -1,51 +1,71 @@
 export const EXPAND_DURATION_MS = 180
+export const COLLAPSE_DURATION_MS = 160
 export const EXPAND_EASE = 'cubic-bezier(0.22, 1, 0.36, 1)'
+export const COLLAPSE_EASE = 'cubic-bezier(0.4, 0, 0.2, 1)'
 
-const TRANSITION = `height ${EXPAND_DURATION_MS}ms ${EXPAND_EASE}, opacity ${EXPAND_DURATION_MS}ms ${EXPAND_EASE}`
+const activeAnimations = new WeakMap<Element, Animation>()
 
 function prefersReducedMotion(): boolean {
   return typeof window !== 'undefined' && window.matchMedia('(prefers-reduced-motion: reduce)').matches
 }
 
-function cleanup(el: HTMLElement) {
-  el.style.height = ''
-  el.style.opacity = ''
-  el.style.transition = ''
-  el.style.overflow = ''
+function stopAnimation(el: HTMLElement) {
+  const anim = activeAnimations.get(el)
+  if (anim) {
+    activeAnimations.delete(el)
+    anim.cancel()
+  }
 }
 
-function whenDone(el: HTMLElement, done: () => void) {
-  let finished = false
-  const finish = () => {
-    if (finished) return
-    finished = true
-    el.removeEventListener('transitionend', onEnd)
-    done()
-  }
-  const onEnd = (e: TransitionEvent) => {
-    if (e.target === el && e.propertyName === 'opacity') finish()
-  }
-  el.addEventListener('transitionend', onEnd)
-  setTimeout(finish, EXPAND_DURATION_MS + 60)
+function cleanup(el: HTMLElement) {
+  stopAnimation(el)
+  el.style.overflow = ''
+  el.style.pointerEvents = ''
+}
+
+function runAnimation(el: HTMLElement, keyframes: Keyframe[], options: KeyframeAnimationOptions, done: () => void) {
+  stopAnimation(el)
+  const anim = el.animate(keyframes, options)
+  activeAnimations.set(el, anim)
+  anim.finished.then(
+    () => {
+      if (activeAnimations.get(el) === anim) {
+        if (options.fill !== 'forwards') {
+          activeAnimations.delete(el)
+        }
+        done()
+      }
+    },
+    () => {
+      // Cancelled mid-flight; cancel/after hooks handle cleanup.
+    }
+  )
 }
 
 /** Hooks for `<Transition :css="false" v-bind="expandHooks">`. */
 export const expandHooks = {
   onEnter(element: Element, done: () => void) {
-    if (prefersReducedMotion()) {
+    const el = element as HTMLElement
+    if (prefersReducedMotion() || typeof el.animate !== 'function') {
       done()
       return
     }
-    const el = element as HTMLElement
-    const target = el.offsetHeight
+    const targetHeight = el.offsetHeight
+    if (targetHeight <= 0) {
+      done()
+      return
+    }
+    const cs = getComputedStyle(el)
     el.style.overflow = 'hidden'
-    el.style.height = '0px'
-    el.style.opacity = '0'
-    void el.offsetHeight
-    el.style.transition = TRANSITION
-    el.style.height = `${target}px`
-    el.style.opacity = '1'
-    whenDone(el, done)
+    runAnimation(
+      el,
+      [
+        { height: '0px', paddingTop: '0px', paddingBottom: '0px', opacity: 0 },
+        { height: `${targetHeight}px`, paddingTop: cs.paddingTop, paddingBottom: cs.paddingBottom, opacity: 1 }
+      ],
+      { duration: EXPAND_DURATION_MS, easing: EXPAND_EASE, fill: 'none' },
+      done
+    )
   },
   onAfterEnter(element: Element) {
     cleanup(element as HTMLElement)
@@ -54,21 +74,39 @@ export const expandHooks = {
     cleanup(element as HTMLElement)
   },
   onLeave(element: Element, done: () => void) {
-    if (prefersReducedMotion()) {
+    const el = element as HTMLElement
+    if (prefersReducedMotion() || typeof el.animate !== 'function') {
       done()
       return
     }
-    const el = element as HTMLElement
+    const startHeight = el.offsetHeight
+    if (startHeight <= 0) {
+      done()
+      return
+    }
+    const cs = getComputedStyle(el)
+    const startOpacity = Number.parseFloat(cs.opacity)
     el.style.overflow = 'hidden'
-    el.style.height = `${el.offsetHeight}px`
-    el.style.opacity = getComputedStyle(el).opacity
-    void el.offsetHeight
-    el.style.transition = TRANSITION
-    el.style.height = '0px'
-    el.style.opacity = '0'
-    whenDone(el, done)
+    el.style.pointerEvents = 'none'
+    runAnimation(
+      el,
+      [
+        {
+          height: `${startHeight}px`,
+          paddingTop: cs.paddingTop,
+          paddingBottom: cs.paddingBottom,
+          opacity: Number.isFinite(startOpacity) ? startOpacity : 1
+        },
+        { height: '0px', paddingTop: '0px', paddingBottom: '0px', opacity: 0 }
+      ],
+      { duration: COLLAPSE_DURATION_MS, easing: COLLAPSE_EASE, fill: 'forwards' },
+      done
+    )
   },
   onAfterLeave(element: Element) {
+    cleanup(element as HTMLElement)
+  },
+  onLeaveCancelled(element: Element) {
     cleanup(element as HTMLElement)
   }
 }
