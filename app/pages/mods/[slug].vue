@@ -46,15 +46,15 @@
     </div>
 
     <!-- Editorial Counter Header -->
-    <header class="mod-header">
-      <div class="mod-logo">
+    <header class="mod-header" :data-vt-mod="mod.slug" :style="modTransitionStyle(mod.slug, 'card')">
+      <div class="mod-logo" data-vt-role="logo" :style="modTransitionStyle(mod.slug, 'logo')">
         <img v-if="activeLogo" :src="activeLogo" :alt="activeName">
         <span v-else :style="fallbackGradientStyle">{{ activeName ? activeName.charAt(0).toUpperCase() : 'M' }}</span>
       </div>
 
       <div class="mod-identity">
         <div class="mod-title-row">
-          <h1 class="mod-title">{{ activeName }}</h1>
+          <h1 class="mod-title" data-vt-role="title" tabindex="-1" :style="modTransitionStyle(mod.slug, 'title')">{{ activeName }}</h1>
           <span v-if="mod.isFeatured" class="status-pill badge-featured">{{ t('sort.featured', 'Featured') }}</span>
           <span v-if="!mod.isApproved" class="status-pill badge-pending">{{ t('mod.details.pending_approval') }}</span>
         </div>
@@ -649,6 +649,7 @@
 import { ref, computed, nextTick, onMounted, watch } from 'vue'
 import { useRoute, useI18n, navigateTo, useFetch, useSeoMeta, useCookie } from '#imports'
 import { useAuth } from '../../composables/useAuth'
+import { useModTransitionStyle } from '../../composables/useViewTransitionMod'
 import { renderSafeMarkdown } from '../../utils/markdown'
 import { SITE_LOCALES } from '../../utils/locales'
 import { emptyFileRow, filesFromApi, filesToBody, hasFile, loaderLabel, platformLabel } from '../../utils/loaders'
@@ -790,6 +791,7 @@ const handleDirectDownload = () => {
 }
 
 // Fetch mod details on both server and client side
+const modTransitionStyle = useModTransitionStyle()
 const { data: modData, error: fetchError } = await useFetch<{ mod: ModItem; latestVersion: ModVersion | null; latestBetaVersion: ModVersion | null; isEditable: boolean }>(`/api/mods/${slug}`)
 
 watch([modData, fetchError], ([newVal, err]) => {
@@ -1567,6 +1569,7 @@ onMounted(() => {
 
 .mod-title {
   margin: 0;
+  width: fit-content;
   font-size: var(--text-page-head);
   font-weight: 800;
   letter-spacing: var(--tracking-display);

@@ -35,11 +35,11 @@
 
         <ul v-else class="org-list rule-list">
           <li v-for="m in data.mods" :key="m._id" class="rule-row rule-row-interactive">
-            <NuxtLink :to="`/mods/${m.slug}`" class="org-mod">
-              <img v-if="m.logo" :src="m.logo" alt="" class="org-mod-logo">
-              <span v-else class="org-mod-logo" :style="gradient(m.name)">{{ m.name.charAt(0).toUpperCase() }}</span>
+            <NuxtLink :to="`/mods/${m.slug}`" :data-vt-mod="m.slug" :style="modTransitionStyle(m.slug, 'card')" class="org-mod">
+              <img v-if="m.logo" :src="m.logo" alt="" class="org-mod-logo" data-vt-role="logo" :style="modTransitionStyle(m.slug, 'logo')">
+              <span v-else class="org-mod-logo" data-vt-role="logo" :style="[gradient(m.name), modTransitionStyle(m.slug, 'logo')]">{{ m.name.charAt(0).toUpperCase() }}</span>
               <span class="org-mod-text">
-                <strong class="org-mod-name">{{ m.name }}</strong>
+                <strong class="org-mod-name" data-vt-role="title" :style="modTransitionStyle(m.slug, 'title')">{{ m.name }}</strong>
                 <span class="org-mod-summary">{{ m.summary }}</span>
               </span>
               <span v-if="!m.isApproved" class="status-pill badge-pending">{{ t('mod.details.pending_approval') }}</span>
@@ -131,6 +131,7 @@
 import { computed, ref, watch } from 'vue'
 import { useRoute, useFetch, useI18n, useSeoMeta, navigateTo } from '#imports'
 import { useAuth } from '../../composables/useAuth'
+import { useModTransitionStyle } from '../../composables/useViewTransitionMod'
 import { MAX_LOGO_BYTES, MAX_SOURCE_BYTES, dataUrlBytes, prepareLogo } from '../../utils/logo-image'
 import type { PickedUser } from '../../components/UserPicker.vue'
 
@@ -159,6 +160,7 @@ const { data, pending, refresh } = await useFetch<OrgResponse>(orgUrl)
 const org = computed(() => data.value!.organization)
 // Admins manage every organization
 const { user } = useAuth()
+const modTransitionStyle = useModTransitionStyle()
 const isOwner = computed(() => data.value?.myRole === 'owner' || !!user.value?.isAdmin)
 
 // Editable copies; saved together with the settings
@@ -385,6 +387,7 @@ const gradient = (name: string) => {
 }
 
 .org-mod-name {
+  width: fit-content;
   font-size: var(--text-body);
   font-weight: 600;
   color: var(--text);

@@ -1479,6 +1479,61 @@ html:active-view-transition-type(backward)::view-transition-new(root) {
     vt-shift-from-left var(--dur-spatial-slow) var(--ease-spatial-slow) 90ms both;
 }
 
+/* M3 Expressive Container Transform: mod list row <-> /mods/:slug detail header */
+html:active-view-transition-type(container)::view-transition-old(root) {
+  animation: vt-fade-out var(--dur-fast) var(--ease-effects-fast) both;
+}
+
+html:active-view-transition-type(container)::view-transition-new(root) {
+  animation: vt-fade-in var(--dur-panel) var(--ease-effects-slow) 90ms both;
+}
+
+::view-transition-group(mod-card) {
+  animation-duration: var(--dur-spatial-slow);
+  animation-timing-function: var(--ease-spatial-slow);
+  overflow: clip;
+  border-radius: var(--radius-card);
+  z-index: 1;
+}
+
+::view-transition-old(mod-card),
+::view-transition-new(mod-card) {
+  mix-blend-mode: normal;
+  height: 100%;
+  object-fit: cover;
+  object-position: top left;
+}
+
+::view-transition-old(mod-card) {
+  animation: vt-fade-out var(--dur-fast) var(--ease-effects-fast) both;
+}
+
+::view-transition-new(mod-card) {
+  animation: vt-fade-in var(--dur-panel) var(--ease-effects-slow) 90ms both;
+}
+
+::view-transition-group(mod-logo),
+::view-transition-group(mod-title) {
+  animation-duration: var(--dur-spatial-slow);
+  animation-timing-function: var(--ease-spatial-slow);
+  z-index: 2;
+}
+
+::view-transition-old(mod-logo),
+::view-transition-new(mod-logo) {
+  mix-blend-mode: normal;
+  height: 100%;
+  object-fit: cover;
+}
+
+::view-transition-old(mod-title),
+::view-transition-new(mod-title) {
+  mix-blend-mode: normal;
+  height: 100%;
+  object-fit: contain;
+  object-position: left center;
+}
+
 @keyframes vt-fade-out {
   to { opacity: 0; }
 }

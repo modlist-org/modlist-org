@@ -121,17 +121,19 @@
               v-for="mod in mods"
               :key="mod._id"
               :to="`/mods/${mod.slug}`"
+              :data-vt-mod="mod.slug"
+              :style="modTransitionStyle(mod.slug, 'card')"
               class="rule-row rule-row-interactive mod-row"
               :class="{ featured: mod.isFeatured }"
             >
-              <div class="mod-logo">
+              <div class="mod-logo" data-vt-role="logo" :style="modTransitionStyle(mod.slug, 'logo')">
                 <img v-if="mod.logo" :src="mod.logo" :alt="mod.name" loading="lazy">
                 <span v-else :style="getFallbackGradientStyle(mod.name)">{{ mod.name ? mod.name.charAt(0).toUpperCase() : 'M' }}</span>
               </div>
 
               <div class="mod-info">
                 <div class="mod-heading">
-                  <h3 class="mod-name">{{ mod.name }}</h3>
+                  <h3 class="mod-name" data-vt-role="title" :style="modTransitionStyle(mod.slug, 'title')">{{ mod.name }}</h3>
                   <span v-if="mod.isFeatured" class="status-pill badge-featured">{{ t('sort.featured', 'Featured') }}</span>
                   <span v-if="!mod.isApproved" class="status-pill badge-pending">{{ t('mod.details.pending_approval') }}</span>
                 </div>
@@ -213,6 +215,7 @@ import { ref, onMounted, watch, computed } from 'vue'
 import { useI18n, useSeoMeta } from '#imports'
 import { creditedPeople } from '../utils/credits'
 import { GAME_IDS, gameLabelKey } from '../utils/games'
+import { useHomeModsCache, useModTransitionStyle } from '../composables/useViewTransitionMod'
 
 interface ModVersion {
   version: string
@@ -314,7 +317,11 @@ const onAvatarError = (e: Event) => {
 const numberFormatter = new Intl.NumberFormat('en', { notation: 'compact', maximumFractionDigits: 1 })
 const formatNumber = (n: number) => numberFormatter.format(n || 0)
 
-const activeGames = ref<string[]>([])
+const homeModsCache = useHomeModsCache()
+const modTransitionStyle = useModTransitionStyle()
+const cachedHome = import.meta.client ? homeModsCache.value : null
+
+const activeGames = ref<string[]>(cachedHome ? [...cachedHome.activeGames] : [])
 
 const isAllGamesActive = computed(() => {
   return activeGames.value.length === 0
@@ -342,19 +349,19 @@ const toggleGame = (game: string) => {
   }
 }
 
-const activeCategories = ref<string[]>([])
-const searchQuery = ref('')
-const sortBy = ref('downloads_desc')
-const mods = ref<ModItem[]>([])
-const loadingMods = ref(true)
+const activeCategories = ref<string[]>(cachedHome ? [...cachedHome.activeCategories] : [])
+const searchQuery = ref(cachedHome ? cachedHome.searchQuery : '')
+const sortBy = ref(cachedHome ? cachedHome.sortBy : 'downloads_desc')
+const mods = ref<ModItem[]>(cachedHome ? (cachedHome.mods as ModItem[]) : [])
+const loadingMods = ref(!cachedHome)
 
 // Pagination states
-const currentPage = ref(1)
-const totalPages = ref(1)
-const totalMods = ref(0)
+const currentPage = ref(cachedHome ? cachedHome.currentPage : 1)
+const totalPages = ref(cachedHome ? cachedHome.totalPages : 1)
+const totalMods = ref(cachedHome ? cachedHome.totalMods : 0)
 
-const fetchMods = async () => {
-  loadingMods.value = true
+const fetchMods = async (silent = false) => {
+  if (!silent) loadingMods.value = true
   try {
     const params: Record<string, string> = {
       page: String(currentPage.value),
@@ -380,6 +387,16 @@ const fetchMods = async () => {
     } else {
       totalMods.value = mods.value.length
       totalPages.value = 1
+    }
+    homeModsCache.value = {
+      mods: mods.value,
+      currentPage: currentPage.value,
+      totalPages: totalPages.value,
+      totalMods: totalMods.value,
+      activeGames: [...activeGames.value],
+      activeCategories: [...activeCategories.value],
+      searchQuery: searchQuery.value,
+      sortBy: sortBy.value
     }
   } catch (error) {
     console.error('Failed to load mods:', error)
@@ -513,7 +530,7 @@ onMounted(() => {
   }
 
   if (!hasChanges) {
-    fetchMods()
+    fetchMods(Boolean(cachedHome))
   }
 })
 </script>
@@ -804,6 +821,7 @@ onMounted(() => {
 
 .mod-name {
   margin: 0;
+  width: fit-content;
   max-width: 100%;
   font-size: var(--text-body);
   font-weight: 700;
