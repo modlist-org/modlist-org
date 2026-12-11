@@ -127,35 +127,61 @@ const updatePosition = () => {
     closeMenu(false)
     return
   }
-  const viewportW = document.documentElement.clientWidth || window.innerWidth
-  const viewportH = document.documentElement.clientHeight || window.innerHeight
-  const spaceBelow = viewportH - rect.bottom
-  const spaceAbove = rect.top
+
+  // Convert trigger rect into document coordinates via documentElement so Safari's
+  // visual-viewport getBoundingClientRect() never drifts from layout coordinates on pinch-zoom.
+  const docRect = document.documentElement.getBoundingClientRect()
+  const docLeft = rect.left - docRect.left
+  const docRight = rect.right - docRect.left
+  const docTop = rect.top - docRect.top
+  const docBottom = rect.bottom - docRect.top
+
+  const vv = window.visualViewport
+  const visLeft = vv ? vv.pageLeft : window.scrollX
+  const visTop = vv ? vv.pageTop : window.scrollY
+  const visW = vv?.width || document.documentElement.clientWidth || window.innerWidth
+  const visH = vv?.height || document.documentElement.clientHeight || window.innerHeight
+  const visRight = visLeft + visW
+  const visBottom = visTop + visH
+
+  const spaceBelow = visBottom - docBottom
+  const spaceAbove = docTop - visTop
   const shouldFlipUp = spaceBelow < 220 && spaceAbove > spaceBelow
-  const shouldAlignRight = rect.left > viewportW * 0.55
+  const shouldAlignRight = (docLeft - visLeft) > visW * 0.55
   const availableHeight = Math.max(120, (shouldFlipUp ? spaceAbove : spaceBelow) - 16)
 
-  const style: CSSProperties = {
-    minWidth: `${rect.width}px`,
-    maxHeight: `${Math.min(260, availableHeight)}px`
-  }
-
-  if (shouldFlipUp) {
-    style.bottom = `${Math.max(8, viewportH - rect.top + 6)}px`
-  } else {
-    style.top = `${Math.max(8, rect.bottom + 6)}px`
-  }
+  const transforms: string[] = []
+  let maxWidth: number
+  let left: number
 
   if (shouldAlignRight) {
     // Anchor from left + translateX(-100%) so right-edge scrollbars/gutters never shift the menu.
-    const anchorRight = Math.min(viewportW - 8, rect.right)
-    style.left = `${anchorRight}px`
-    style.transform = 'translateX(-100%)'
-    style.maxWidth = `${Math.max(120, anchorRight - 8)}px`
+    left = Math.min(visRight - 8, docRight)
+    transforms.push('translateX(-100%)')
+    maxWidth = Math.max(120, left - (visLeft + 8))
   } else {
-    const anchorLeft = Math.max(8, rect.left)
-    style.left = `${anchorLeft}px`
-    style.maxWidth = `${Math.max(120, viewportW - anchorLeft - 8)}px`
+    left = Math.max(visLeft + 8, docLeft)
+    maxWidth = Math.max(120, visRight - left - 8)
+  }
+
+  let top: number
+  if (shouldFlipUp) {
+    top = Math.min(visBottom - 8, docTop - 6)
+    transforms.push('translateY(-100%)')
+  } else {
+    top = Math.max(visTop + 8, docBottom + 6)
+  }
+
+  const style: CSSProperties = {
+    top: `${top}px`,
+    left: `${left}px`,
+    minWidth: `${Math.min(rect.width, maxWidth)}px`,
+    maxWidth: `${maxWidth}px`,
+    maxHeight: `${Math.min(260, availableHeight)}px`
+  }
+
+  if (transforms.length > 0) {
+    style.transform = transforms.join(' ')
   }
 
   listStyle.value = style
@@ -164,11 +190,15 @@ const updatePosition = () => {
 const bindPositionListeners = () => {
   window.addEventListener('scroll', updatePosition, { passive: true, capture: true })
   window.addEventListener('resize', updatePosition, { passive: true })
+  window.visualViewport?.addEventListener('scroll', updatePosition, { passive: true })
+  window.visualViewport?.addEventListener('resize', updatePosition, { passive: true })
 }
 
 const unbindPositionListeners = () => {
   window.removeEventListener('scroll', updatePosition, { capture: true })
   window.removeEventListener('resize', updatePosition)
+  window.visualViewport?.removeEventListener('scroll', updatePosition)
+  window.visualViewport?.removeEventListener('resize', updatePosition)
 }
 
 const openMenu = () => {
@@ -328,7 +358,7 @@ onBeforeUnmount(() => {
 }
 
 .ui-dropdown-list {
-  position: fixed;
+  position: absolute;
   z-index: calc(var(--z-modal) + 20);
   width: max-content;
   max-width: calc(100% - 16px);
