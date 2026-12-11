@@ -22,7 +22,6 @@
           <NuxtLink
             :to="`/orgs/${o.slug}`"
             class="orgs-item"
-            @pointerenter="prefetchRoute(`/orgs/${o.slug}`)"
             @focusin="prefetchRoute(`/orgs/${o.slug}`)"
             @pointerdown="prefetchRoute(`/orgs/${o.slug}`)"
           >

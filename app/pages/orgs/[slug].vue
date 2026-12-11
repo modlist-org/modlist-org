@@ -40,7 +40,6 @@
               :data-vt-mod="m.slug"
               :style="modTransitionStyle(m.slug, 'card')"
               class="org-mod"
-              @pointerenter="prefetchRoute(`/mods/${m.slug}`)"
               @focusin="prefetchRoute(`/mods/${m.slug}`)"
               @pointerdown="prefetchRoute(`/mods/${m.slug}`)"
             >

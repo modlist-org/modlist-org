@@ -327,6 +327,44 @@
   display: none;
 }
 
+.mobile-nav {
+  transform-origin: top center;
+}
+
+.mobile-nav-pop-enter-active {
+  transition:
+    transform var(--dur-spatial) var(--ease-spatial),
+    opacity var(--dur-fast) var(--ease-effects-fast);
+}
+
+.mobile-nav-pop-leave-active {
+  transition:
+    transform var(--dur-fast) var(--ease-effects-fast),
+    opacity var(--dur-fast) var(--ease-effects-fast);
+  pointer-events: none;
+}
+
+.mobile-nav-pop-enter-from {
+  opacity: 0;
+  transform: scaleY(0.94);
+}
+
+.mobile-nav-pop-leave-to {
+  opacity: 0;
+  transform: scaleY(0.97);
+}
+
+.mobile-nav-pop-enter-active > * {
+  animation: mobile-nav-item-in var(--dur-spatial) var(--ease-spatial) both;
+}
+
+@keyframes mobile-nav-item-in {
+  from {
+    opacity: 0;
+    transform: translateY(-6px);
+  }
+}
+
 .site-header.is-measuring * {
   transition: none !important;
 }

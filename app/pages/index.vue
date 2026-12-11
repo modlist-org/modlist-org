@@ -126,7 +126,6 @@
                 :style="[modTransitionStyle(mod.slug, 'card'), { '--row-idx': Math.min(idx, 7) }]"
                 class="rule-row rule-row-interactive mod-row"
                 :class="{ featured: mod.isFeatured }"
-                @pointerenter="prefetchRoute(`/mods/${mod.slug}`)"
                 @focusin="prefetchRoute(`/mods/${mod.slug}`)"
                 @pointerdown="prefetchRoute(`/mods/${mod.slug}`)"
               >

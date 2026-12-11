@@ -66,7 +66,6 @@
             v-if="mod.organization"
             :to="`/orgs/${mod.organization.slug}`"
             class="creator-link creator-link-org"
-            @pointerenter="prefetchRoute(`/orgs/${mod.organization.slug}`)"
             @focusin="prefetchRoute(`/orgs/${mod.organization.slug}`)"
             @pointerdown="prefetchRoute(`/orgs/${mod.organization.slug}`)"
           >
@@ -554,7 +553,6 @@
               :key="dep._id"
               :to="`/mods/${dep.slug}`"
               class="dep-item"
-              @pointerenter="prefetchRoute(`/mods/${dep.slug}`)"
               @focusin="prefetchRoute(`/mods/${dep.slug}`)"
               @pointerdown="prefetchRoute(`/mods/${dep.slug}`)"
             >

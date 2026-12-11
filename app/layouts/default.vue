@@ -19,7 +19,6 @@
             class="site-nav-link"
             active-class="active"
             :exact-active-class="link.to === '/' ? 'active' : undefined"
-            @pointerenter="prefetchRoute(link.to)"
             @focusin="prefetchRoute(link.to)"
             @pointerdown="prefetchRoute(link.to)"
           >
@@ -113,33 +112,35 @@
         </div>
       </div>
 
-      <nav v-if="mobileOpen" id="mobile-nav" class="mobile-nav" aria-label="Primary" @click="mobileOpen = false">
-        <NuxtLink
-          v-for="link in navLinks"
-          :key="link.to"
-          :to="link.to"
-          class="site-nav-link"
-          active-class="active"
-          :exact-active-class="link.to === '/' ? 'active' : undefined"
-          @pointerdown="prefetchRoute(link.to)"
-        >
-          {{ link.label }}
-          <span v-if="link.count" class="nav-count">{{ link.count }}</span>
-        </NuxtLink>
-        <a href="https://neoumm.modlist.org" target="_blank" rel="noopener" class="site-nav-link">{{ t('nav.download') }}</a>
-        <a href="https://discord.modlist.org" target="_blank" rel="noopener" class="site-nav-link">Discord</a>
-        <div class="mobile-nav-lang" @click.stop>
-          <UIDropdown
-            :model-value="locale"
-            default-value="en-US"
-            :values="languages.map((l) => l.value)"
-            :display="getLanguageName"
-            disable-reset
-            aria-label="Language"
-            @update:model-value="onLanguageChange"
-          />
-        </div>
-      </nav>
+      <Transition name="mobile-nav-pop">
+        <nav v-if="mobileOpen" id="mobile-nav" class="mobile-nav" aria-label="Primary" @click="mobileOpen = false">
+          <NuxtLink
+            v-for="link in navLinks"
+            :key="link.to"
+            :to="link.to"
+            class="site-nav-link"
+            active-class="active"
+            :exact-active-class="link.to === '/' ? 'active' : undefined"
+            @pointerdown="prefetchRoute(link.to)"
+          >
+            {{ link.label }}
+            <span v-if="link.count" class="nav-count">{{ link.count }}</span>
+          </NuxtLink>
+          <a href="https://neoumm.modlist.org" target="_blank" rel="noopener" class="site-nav-link">{{ t('nav.download') }}</a>
+          <a href="https://discord.modlist.org" target="_blank" rel="noopener" class="site-nav-link">Discord</a>
+          <div class="mobile-nav-lang" @click.stop>
+            <UIDropdown
+              :model-value="locale"
+              default-value="en-US"
+              :values="languages.map((l) => l.value)"
+              :display="getLanguageName"
+              disable-reset
+              aria-label="Language"
+              @update:model-value="onLanguageChange"
+            />
+          </div>
+        </nav>
+      </Transition>
     </header>
 
     <main class="app-main">
