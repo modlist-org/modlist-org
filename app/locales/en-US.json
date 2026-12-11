@@ -165,7 +165,7 @@
   "seo.description": "An open-source mod repository for everyone. Explore, download, and share mods for various games.",
   "nav.privacy": "Privacy Policy",
   "nav.terms": "Terms of Service",
-  "nav.contact": "Contact Us",
+  "nav.contact": "Contact",
   "mod.download_modal.title": "Manage Mods Faster & Easier",
   "mod.download_modal.desc": "With NeoUMM, you can install and update all mods automatically with a single click.",
   "mod.download_modal.feature_1": "One-click instant installation",
@@ -492,5 +492,13 @@
   "docs.section.admin.title": "Admin & moderation",
   "docs.section.admin.desc": "Review queue, mod/edit/version approval, featured toggles, and user role management.",
   "docs.section.media.title": "Media & logos",
-  "docs.section.media.desc": "Immutable content-addressed logo image delivery from Cloudflare R2."
+  "docs.section.media.desc": "Immutable content-addressed logo image delivery from Cloudflare R2.",
+  "develop.title": "Develop",
+  "develop.subtitle": "Grow with modlist.",
+  "develop.cli_title": "Command Line Interface",
+  "develop.cli_desc": "Install, publish and script mods straight from your terminal.",
+  "develop.cli_open": "Download CLI",
+  "develop.api_title": "REST API",
+  "develop.api_desc": "The core web interface for accessing everything on modlist.",
+  "develop.api_open": "API Docs"
 }

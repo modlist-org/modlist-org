@@ -488,5 +488,13 @@
   "docs.section.admin.title": "관리자 및 심사",
   "docs.section.admin.desc": "대기열 조회, 모드·수정·버전 승인/거절, 추천 전환 및 사용자 역할 관리입니다.",
   "docs.section.media.title": "미디어 및 로고",
-  "docs.section.media.desc": "Cloudflare R2에서 제공하는 불변 콘텐츠 해시 기반 로고 이미지 경로입니다."
+  "docs.section.media.desc": "Cloudflare R2에서 제공하는 불변 콘텐츠 해시 기반 로고 이미지 경로입니다.",
+  "develop.title": "개발",
+  "develop.subtitle": "모드리스트와 함께 성장하기.",
+  "develop.cli_title": "명령줄 인터페이스",
+  "develop.cli_desc": "터미널에서 모드를 설치·배포·자동화하세요.",
+  "develop.cli_open": "Download CLI",
+  "develop.api_title": "REST API",
+  "develop.api_desc": "modlist의 모든 것에 접근하는 핵심 웹 인터페이스.",
+  "develop.api_open": "API Docs"
 }

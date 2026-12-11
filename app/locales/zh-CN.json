@@ -488,5 +488,13 @@
   "docs.section.admin.title": "管理与审核",
   "docs.section.admin.desc": "待审队列、模组/修改/版本审核、精选切换与用户角色管理。",
   "docs.section.media.title": "媒体与图标",
-  "docs.section.media.desc": "通过 Cloudflare R2 提供的不可变内容寻址图标文件。"
+  "docs.section.media.desc": "通过 Cloudflare R2 提供的不可变内容寻址图标文件。",
+  "develop.title": "开发",
+  "develop.subtitle": "与 modlist 一起成长。",
+  "develop.cli_title": "命令行界面",
+  "develop.cli_desc": "直接在终端中安装、发布和管理模组。",
+  "develop.cli_open": "Download CLI",
+  "develop.api_title": "REST API",
+  "develop.api_desc": "访问 modlist 上一切内容的核心 Web 界面。",
+  "develop.api_open": "API Docs"
 }
