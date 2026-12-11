@@ -1438,18 +1438,23 @@ label {
   animation: none;
 }
 
+::view-transition-old(root),
+::view-transition-new(root) {
+  mix-blend-mode: normal;
+}
+
+/* M3 Expressive Fade-Through: 30% fast exit -> 70% slowSpatial scale(0.92 -> 1) + slowEffects fade-in */
 ::view-transition-old(root) {
-  animation:
-    vt-fade-out var(--dur-fast) var(--ease-effects-fast) both,
-    vt-shift-up-out var(--dur-fast) var(--ease-effects-fast) both;
+  animation: vt-fade-out var(--dur-fast) var(--ease-effects-fast) both;
 }
 
 ::view-transition-new(root) {
   animation:
-    vt-fade-in var(--dur-base) var(--ease-effects) both,
-    vt-shift-up-in var(--dur-spatial) var(--ease-spatial) both;
+    vt-fade-in var(--dur-panel) var(--ease-effects-slow) 90ms both,
+    vt-fade-through-in var(--dur-spatial-slow) var(--ease-spatial-slow) 90ms both;
 }
 
+/* M3 Expressive Shared Axis X: ±30px with 30/70 sequential fade and slowSpatial settle */
 html:active-view-transition-type(forward)::view-transition-old(root) {
   animation:
     vt-fade-out var(--dur-fast) var(--ease-effects-fast) both,
@@ -1458,8 +1463,8 @@ html:active-view-transition-type(forward)::view-transition-old(root) {
 
 html:active-view-transition-type(forward)::view-transition-new(root) {
   animation:
-    vt-fade-in var(--dur-base) var(--ease-effects) both,
-    vt-shift-from-right var(--dur-spatial) var(--ease-spatial) both;
+    vt-fade-in var(--dur-panel) var(--ease-effects-slow) 90ms both,
+    vt-shift-from-right var(--dur-spatial-slow) var(--ease-spatial-slow) 90ms both;
 }
 
 html:active-view-transition-type(backward)::view-transition-old(root) {
@@ -1470,8 +1475,8 @@ html:active-view-transition-type(backward)::view-transition-old(root) {
 
 html:active-view-transition-type(backward)::view-transition-new(root) {
   animation:
-    vt-fade-in var(--dur-base) var(--ease-effects) both,
-    vt-shift-from-left var(--dur-spatial) var(--ease-spatial) both;
+    vt-fade-in var(--dur-panel) var(--ease-effects-slow) 90ms both,
+    vt-shift-from-left var(--dur-spatial-slow) var(--ease-spatial-slow) 90ms both;
 }
 
 @keyframes vt-fade-out {
@@ -1482,28 +1487,24 @@ html:active-view-transition-type(backward)::view-transition-new(root) {
   from { opacity: 0; }
 }
 
-@keyframes vt-shift-up-out {
-  to { transform: translateY(-8px); }
-}
-
-@keyframes vt-shift-up-in {
-  from { transform: translateY(14px); }
+@keyframes vt-fade-through-in {
+  from { transform: scale(0.92); }
 }
 
 @keyframes vt-shift-left-out {
-  to { transform: translateX(-24px); }
+  to { transform: translateX(-30px); }
 }
 
 @keyframes vt-shift-from-right {
-  from { transform: translateX(28px); }
+  from { transform: translateX(30px); }
 }
 
 @keyframes vt-shift-right-out {
-  to { transform: translateX(24px); }
+  to { transform: translateX(30px); }
 }
 
 @keyframes vt-shift-from-left {
-  from { transform: translateX(-28px); }
+  from { transform: translateX(-30px); }
 }
 
 @media (prefers-reduced-motion: reduce) {
