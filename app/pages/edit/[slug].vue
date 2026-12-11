@@ -303,6 +303,8 @@ import type { ModTranslations } from '../../utils/locales'
 import { ref, onMounted, computed, watch } from 'vue'
 import { useRoute, useI18n, navigateTo, useSeoMeta } from '#imports'
 import { useAuth } from '../../composables/useAuth'
+import { invalidateRouteCache } from '../../composables/useRoutePrefetch'
+import { useHomeModsCache } from '../../composables/useViewTransitionMod'
 
 const { t } = useI18n()
 
@@ -679,6 +681,9 @@ const handleUpdate = async () => {
     })
 
     if (data.success) {
+      invalidateRouteCache(`/api/mods/${slug}`)
+      invalidateRouteCache('/api/mods?')
+      useHomeModsCache().value = null
       navigateTo(`/mods/${slug}`)
     }
   } catch (err: unknown) {

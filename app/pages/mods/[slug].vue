@@ -62,7 +62,14 @@
         <p class="mod-summary">{{ shownSummary }}</p>
 
         <div class="mod-creators">
-          <NuxtLink v-if="mod.organization" :to="`/orgs/${mod.organization.slug}`" class="creator-link creator-link-org">
+          <NuxtLink
+            v-if="mod.organization"
+            :to="`/orgs/${mod.organization.slug}`"
+            class="creator-link creator-link-org"
+            @pointerenter="prefetchRoute(`/orgs/${mod.organization.slug}`)"
+            @focusin="prefetchRoute(`/orgs/${mod.organization.slug}`)"
+            @pointerdown="prefetchRoute(`/orgs/${mod.organization.slug}`)"
+          >
             <OrgAvatar :name="mod.organization.name" :logo="mod.organization.logo" :size="22" />
             <span class="creator-name">{{ mod.organization.name }}</span>
           </NuxtLink>
@@ -542,7 +549,15 @@
         <section v-if="loadedDependencies && loadedDependencies.length > 0" class="rail-section">
           <h3 class="rail-title">{{ t('mod.details.dependencies') }}</h3>
           <div class="dep-list">
-            <NuxtLink v-for="dep in loadedDependencies" :key="dep._id" :to="`/mods/${dep.slug}`" class="dep-item">
+            <NuxtLink
+              v-for="dep in loadedDependencies"
+              :key="dep._id"
+              :to="`/mods/${dep.slug}`"
+              class="dep-item"
+              @pointerenter="prefetchRoute(`/mods/${dep.slug}`)"
+              @focusin="prefetchRoute(`/mods/${dep.slug}`)"
+              @pointerdown="prefetchRoute(`/mods/${dep.slug}`)"
+            >
               <span class="dep-logo">
                 <img v-if="dep.logo" :src="dep.logo" alt="" @error="onAvatarError">
                 <span v-else :style="getFallbackGradientStyle(dep.name)">{{ dep.name ? dep.name.charAt(0).toUpperCase() : 'M' }}</span>
@@ -647,9 +662,10 @@
 
 <script setup lang="ts">
 import { ref, computed, nextTick, onMounted, watch } from 'vue'
-import { useRoute, useI18n, navigateTo, useFetch, useSeoMeta, useCookie } from '#imports'
+import { useRoute, useI18n, navigateTo, useSeoMeta, useCookie } from '#imports'
 import { useAuth } from '../../composables/useAuth'
-import { useModTransitionStyle } from '../../composables/useViewTransitionMod'
+import { useHomeModsCache, useModTransitionStyle } from '../../composables/useViewTransitionMod'
+import { getCachedApiData, prefetchRoute, setCachedApiData, useCachedApiFetch } from '../../composables/useRoutePrefetch'
 import { renderSafeMarkdown } from '../../utils/markdown'
 import { SITE_LOCALES } from '../../utils/locales'
 import { emptyFileRow, filesFromApi, filesToBody, hasFile, loaderLabel, platformLabel } from '../../utils/loaders'
@@ -790,9 +806,37 @@ const handleDirectDownload = () => {
   showAppRecommendModal.value = false
 }
 
-// Fetch mod details on both server and client side
+// Fetch mod details on both server and client side; seed instantly from home list cache when cold-clicked
+interface ModDetailResponse {
+  mod: ModItem
+  latestVersion: ModVersion | null
+  latestBetaVersion: ModVersion | null
+  isEditable: boolean
+}
+
 const modTransitionStyle = useModTransitionStyle()
-const { data: modData, error: fetchError } = await useFetch<{ mod: ModItem; latestVersion: ModVersion | null; latestBetaVersion: ModVersion | null; isEditable: boolean }>(`/api/mods/${slug}`)
+const modApiUrl = `/api/mods/${slug}`
+const warmModDetail = getCachedApiData<ModDetailResponse>(modApiUrl)
+const homeModsCache = useHomeModsCache()
+const cachedHomeMod = (!warmModDetail && import.meta.client)
+  ? (homeModsCache.value?.mods.find((m) => m.slug === slug) as (ModItem & { latestVersion?: ModVersion | null }) | undefined)
+  : undefined
+
+const seedModDetail: ModDetailResponse | undefined = cachedHomeMod
+  ? {
+      mod: cachedHomeMod,
+      latestVersion: cachedHomeMod.latestVersion ?? null,
+      latestBetaVersion: null,
+      isEditable: false
+    }
+  : undefined
+
+const { data: modData, error: fetchError } = await useCachedApiFetch<ModDetailResponse>(
+  modApiUrl,
+  seedModDetail
+    ? { lazy: true, default: () => seedModDetail }
+    : undefined
+)
 
 watch([modData, fetchError], ([newVal, err]) => {
   if (newVal) {
@@ -1140,7 +1184,8 @@ const fallbackGradientStyle = computed(() => getFallbackGradientStyle(mod.value?
 const fetchModDetails = async () => {
   loading.value = true
   try {
-    const response = await $fetch<{ mod: ModItem; latestVersion: ModVersion | null; latestBetaVersion: ModVersion | null; isEditable: boolean }>(`/api/mods/${slug}`)
+    const response = await $fetch<ModDetailResponse>(`/api/mods/${slug}`)
+    setCachedApiData(modApiUrl, response)
     mod.value = response.mod
     latestVersion.value = response.latestVersion
     latestBetaVersion.value = response.latestBetaVersion

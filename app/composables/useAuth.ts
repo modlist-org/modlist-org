@@ -1,4 +1,5 @@
 import { useState, navigateTo } from '#imports'
+import { invalidateRouteCache } from './useRoutePrefetch'
 
 export interface AuthBotOwner {
   id: string
@@ -62,6 +63,7 @@ export const useAuth = () => {
       await $fetch('/api/auth/logout', { method: 'POST' })
       user.value = null
       invitationsCount.value = 0
+      invalidateRouteCache()
       // Redirect to home page
       navigateTo('/')
     } catch (e) {

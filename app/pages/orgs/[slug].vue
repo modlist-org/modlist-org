@@ -35,7 +35,15 @@
 
         <ul v-else class="org-list rule-list">
           <li v-for="m in data.mods" :key="m._id" class="rule-row rule-row-interactive">
-            <NuxtLink :to="`/mods/${m.slug}`" :data-vt-mod="m.slug" :style="modTransitionStyle(m.slug, 'card')" class="org-mod">
+            <NuxtLink
+              :to="`/mods/${m.slug}`"
+              :data-vt-mod="m.slug"
+              :style="modTransitionStyle(m.slug, 'card')"
+              class="org-mod"
+              @pointerenter="prefetchRoute(`/mods/${m.slug}`)"
+              @focusin="prefetchRoute(`/mods/${m.slug}`)"
+              @pointerdown="prefetchRoute(`/mods/${m.slug}`)"
+            >
               <img v-if="m.logo" :src="m.logo" alt="" class="org-mod-logo" data-vt-role="logo" :style="modTransitionStyle(m.slug, 'logo')">
               <span v-else class="org-mod-logo" data-vt-role="logo" :style="[gradient(m.name), modTransitionStyle(m.slug, 'logo')]">{{ m.name.charAt(0).toUpperCase() }}</span>
               <span class="org-mod-text">
@@ -129,9 +137,10 @@
 
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue'
-import { useRoute, useFetch, useI18n, useSeoMeta, navigateTo } from '#imports'
+import { useRoute, useI18n, useSeoMeta, navigateTo } from '#imports'
 import { useAuth } from '../../composables/useAuth'
 import { useModTransitionStyle } from '../../composables/useViewTransitionMod'
+import { invalidateRouteCache, prefetchRoute, useCachedApiFetch } from '../../composables/useRoutePrefetch'
 import { MAX_LOGO_BYTES, MAX_SOURCE_BYTES, dataUrlBytes, prepareLogo } from '../../utils/logo-image'
 import type { PickedUser } from '../../components/UserPicker.vue'
 
@@ -156,7 +165,7 @@ const { t } = useI18n()
 
 // Plain string: the typed route for /api/orgs/${slug} collides with /api/orgs/mine (GET only)
 const orgUrl: string = `/api/orgs/${slug}`
-const { data, pending, refresh } = await useFetch<OrgResponse>(orgUrl)
+const { data, pending, refresh } = await useCachedApiFetch<OrgResponse>(orgUrl)
 const org = computed(() => data.value!.organization)
 // Admins manage every organization
 const { user } = useAuth()
@@ -189,6 +198,7 @@ const save = async () => {
       body: { ...settings.value, members: members.value.map((m) => ({ userId: m.user._id, role: m.role })) }
     })
     message.value = t('org.saved')
+    invalidateRouteCache('/api/orgs')
     await refresh()
   } catch (err) {
     message.value = errorText(err)
@@ -231,6 +241,7 @@ const respond = async (action: 'accept' | 'reject' | 'leave') => {
   if (action === 'leave' && !confirm(t('org.leave_confirm'))) return
   try {
     await $fetch(`/api/orgs/${slug}/respond`, { method: 'POST', body: { action } })
+    invalidateRouteCache('/api/orgs')
     await refresh()
   } catch (err) {
     alert(errorText(err))
@@ -241,6 +252,7 @@ const deleteOrg = async () => {
   if (!confirm(t('org.delete_confirm', { name: org.value.name }))) return
   try {
     await $fetch(orgUrl, { method: 'DELETE' })
+    invalidateRouteCache('/api/orgs')
     await navigateTo('/orgs')
   } catch (err) {
     alert(errorText(err))

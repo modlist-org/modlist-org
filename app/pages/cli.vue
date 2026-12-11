@@ -108,9 +108,10 @@ branch = "main"</code></pre>
 
 <script setup lang="ts">
 import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
-import { useFetch, useI18n, useSeoMeta } from '#imports'
+import { useI18n, useSeoMeta } from '#imports'
 import { creditedPeople } from '../utils/credits'
 import { gameLabelKey } from '../utils/games'
+import { useCachedApiFetch } from '../composables/useRoutePrefetch'
 
 interface Person {
   _id: string
@@ -173,7 +174,7 @@ const MAX_CATEGORIES = 3
 
 const { t } = useI18n()
 
-const { data } = await useFetch<{ mods: CliMod[]; pagination: { total: number } }>('/api/mods', { query: { limit: 3 } })
+const { data } = await useCachedApiFetch<{ mods: CliMod[]; pagination: { total: number } }>('/api/mods?limit=3')
 const mods = computed(() => data.value?.mods ?? [])
 const total = computed(() => data.value?.pagination.total ?? 0)
 

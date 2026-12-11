@@ -19,6 +19,9 @@
             class="site-nav-link"
             active-class="active"
             :exact-active-class="link.to === '/' ? 'active' : undefined"
+            @pointerenter="prefetchRoute(link.to)"
+            @focusin="prefetchRoute(link.to)"
+            @pointerdown="prefetchRoute(link.to)"
           >
             {{ link.label }}
             <span v-if="link.count" class="nav-count">{{ link.count }}</span>
@@ -118,6 +121,7 @@
           class="site-nav-link"
           active-class="active"
           :exact-active-class="link.to === '/' ? 'active' : undefined"
+          @pointerdown="prefetchRoute(link.to)"
         >
           {{ link.label }}
           <span v-if="link.count" class="nav-count">{{ link.count }}</span>
@@ -182,6 +186,7 @@ import { useI18n } from '#imports'
 import { useOverlayerState } from '../composables/useOverlayerState'
 import type { SupportedLocale } from '../composables/useOverlayerState'
 import { useAuth } from '../composables/useAuth'
+import { prefetchRoute } from '../composables/useRoutePrefetch'
 
 const { t, locale, setLocale } = useI18n()
 

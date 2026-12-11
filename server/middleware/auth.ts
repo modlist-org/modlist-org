@@ -37,7 +37,10 @@ declare module 'h3' {
 export default defineEventHandler(async (event) => {
   event.context.user = null
 
-  if (!event.path.startsWith('/api/')) return
+  const pathname = event.path.split('?')[0] ?? ''
+  if (!pathname.startsWith('/api/')) return
+  // Public organization directory never reads event.context.user; skip D1 user lookup
+  if (event.method === 'GET' && pathname === '/api/orgs') return
 
   let token = getCookie(event, 'token')
   let fromBearer = false

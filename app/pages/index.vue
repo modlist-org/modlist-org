@@ -101,109 +101,114 @@
           </div>
         </div>
 
-        <div v-if="loadingMods" class="rule-list mods-list" aria-busy="true">
-          <div v-for="n in 6" :key="n" class="rule-row mod-row mod-row-skeleton">
-            <div class="skeleton mod-logo" />
-            <div class="mod-info">
-              <div class="skeleton skeleton-title" />
-              <div class="skeleton skeleton-line" />
-              <div class="skeleton skeleton-meta" />
-            </div>
-            <div class="mod-stats">
-              <div class="skeleton skeleton-stat" />
-            </div>
-          </div>
-        </div>
-
-        <template v-else-if="mods.length > 0">
-          <div class="rule-list mods-list">
-            <NuxtLink
-              v-for="mod in mods"
-              :key="mod._id"
-              :to="`/mods/${mod.slug}`"
-              :data-vt-mod="mod.slug"
-              :style="modTransitionStyle(mod.slug, 'card')"
-              class="rule-row rule-row-interactive mod-row"
-              :class="{ featured: mod.isFeatured }"
-            >
-              <div class="mod-logo" data-vt-role="logo" :style="modTransitionStyle(mod.slug, 'logo')">
-                <img v-if="mod.logo" :src="mod.logo" :alt="mod.name" loading="lazy">
-                <span v-else :style="getFallbackGradientStyle(mod.name)">{{ mod.name ? mod.name.charAt(0).toUpperCase() : 'M' }}</span>
-              </div>
-
+        <Transition name="mods-fade" mode="out-in">
+          <div v-if="loadingMods" key="mods-loading" class="rule-list mods-list" aria-busy="true">
+            <div v-for="n in 6" :key="n" class="rule-row mod-row mod-row-skeleton">
+              <div class="skeleton mod-logo" />
               <div class="mod-info">
-                <div class="mod-heading">
-                  <h3 class="mod-name" data-vt-role="title" :style="modTransitionStyle(mod.slug, 'title')">{{ mod.name }}</h3>
-                  <span v-if="mod.isFeatured" class="status-pill badge-featured">{{ t('sort.featured', 'Featured') }}</span>
-                  <span v-if="!mod.isApproved" class="status-pill badge-pending">{{ t('mod.details.pending_approval') }}</span>
-                </div>
-
-                <p class="mod-summary">{{ localizedText(mod, locale).summary }}</p>
-
-                <div class="mod-foot">
-                  <div class="mod-authors">
-                    <div class="avatar-stack">
-                      <OrgAvatar v-if="mod.organization" :name="mod.organization.name" :logo="mod.organization.logo" :size="18" />
-                      <img
-                        v-for="person in creditedPeople(mod).slice(0, mod.organization ? 2 : 3)"
-                        :key="person._id"
-                        :src="person.avatar || '/images/default_avatar.png'"
-                        alt=""
-                        @error="onAvatarError"
-                      >
-                    </div>
-                    <span class="mod-author-names" :title="getFullAuthorsText(mod)">{{ getAuthorsText(mod) }}</span>
-                    <svg v-if="!mod.organization && mod.authorId?.isVerifiedDeveloper" v-tooltip="t('mod.details.verified_source')" class="verified-mark" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" role="img" :aria-label="t('mod.details.verified_source')"><path d="m5 12 5 5 9-10" /></svg>
-                  </div>
-
-                  <span class="meta-sep" aria-hidden="true">/</span>
-
-                  <div class="meta-row mod-meta">
-                    <span class="mod-meta-games">{{ modGames(mod).map(getGameLabelOnly).join(', ') }}</span>
-                    <template v-if="mod.categories.length > 0">
-                      <span class="meta-sep" aria-hidden="true">&middot;</span>
-                      <span class="mod-meta-cats">{{ formatCategories(mod.categories) }}</span>
-                    </template>
-                  </div>
-                </div>
+                <div class="skeleton skeleton-title" />
+                <div class="skeleton skeleton-line" />
+                <div class="skeleton skeleton-meta" />
               </div>
-
               <div class="mod-stats">
-                <span class="mod-downloads">
-                  <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 15V3m0 12-4-4m4 4 4-4M2 17l.62 2.48A2 2 0 0 0 4.56 21h14.88a2 2 0 0 0 1.94-1.52L22 17" /></svg>
-                  {{ formatNumber(mod.downloads) }}
-                </span>
-                <span v-if="mod.latestVersion" class="mod-version">v{{ mod.latestVersion.version }}</span>
+                <div class="skeleton skeleton-stat" />
               </div>
-            </NuxtLink>
+            </div>
           </div>
 
-          <div v-if="totalPages > 1" class="pagination-container">
-            <button type="button" class="pagination-btn" :disabled="currentPage === 1" @click="changePage(currentPage - 1)">
-              {{ t('pagination.prev') }}
-            </button>
-            <div class="pagination-pages">
-              <button
-                v-for="p in visiblePages"
-                :key="p"
-                type="button"
-                class="pagination-page-btn"
-                :class="{ active: p === currentPage }"
-                @click="changePage(p)"
+          <div v-else-if="mods.length > 0" key="mods-results" class="mods-results">
+            <div class="rule-list mods-list" :class="{ 'is-entering': animateRows }">
+              <NuxtLink
+                v-for="(mod, idx) in mods"
+                :key="mod._id"
+                :to="`/mods/${mod.slug}`"
+                :data-vt-mod="mod.slug"
+                :style="[modTransitionStyle(mod.slug, 'card'), { '--row-idx': Math.min(idx, 7) }]"
+                class="rule-row rule-row-interactive mod-row"
+                :class="{ featured: mod.isFeatured }"
+                @pointerenter="prefetchRoute(`/mods/${mod.slug}`)"
+                @focusin="prefetchRoute(`/mods/${mod.slug}`)"
+                @pointerdown="prefetchRoute(`/mods/${mod.slug}`)"
               >
-                {{ p }}
+                <div class="mod-logo" data-vt-role="logo" :style="modTransitionStyle(mod.slug, 'logo')">
+                  <img v-if="mod.logo" :src="mod.logo" :alt="mod.name" loading="lazy">
+                  <span v-else :style="getFallbackGradientStyle(mod.name)">{{ mod.name ? mod.name.charAt(0).toUpperCase() : 'M' }}</span>
+                </div>
+
+                <div class="mod-info">
+                  <div class="mod-heading">
+                    <h3 class="mod-name" data-vt-role="title" :style="modTransitionStyle(mod.slug, 'title')">{{ mod.name }}</h3>
+                    <span v-if="mod.isFeatured" class="status-pill badge-featured">{{ t('sort.featured', 'Featured') }}</span>
+                    <span v-if="!mod.isApproved" class="status-pill badge-pending">{{ t('mod.details.pending_approval') }}</span>
+                  </div>
+
+                  <p class="mod-summary">{{ localizedText(mod, locale).summary }}</p>
+
+                  <div class="mod-foot">
+                    <div class="mod-authors">
+                      <div class="avatar-stack">
+                        <OrgAvatar v-if="mod.organization" :name="mod.organization.name" :logo="mod.organization.logo" :size="18" />
+                        <img
+                          v-for="person in creditedPeople(mod).slice(0, mod.organization ? 2 : 3)"
+                          :key="person._id"
+                          :src="person.avatar || '/images/default_avatar.png'"
+                          alt=""
+                          @error="onAvatarError"
+                        >
+                      </div>
+                      <span class="mod-author-names" :title="getFullAuthorsText(mod)">{{ getAuthorsText(mod) }}</span>
+                      <svg v-if="!mod.organization && mod.authorId?.isVerifiedDeveloper" v-tooltip="t('mod.details.verified_source')" class="verified-mark" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" role="img" :aria-label="t('mod.details.verified_source')"><path d="m5 12 5 5 9-10" /></svg>
+                    </div>
+
+                    <span class="meta-sep" aria-hidden="true">/</span>
+
+                    <div class="meta-row mod-meta">
+                      <span class="mod-meta-games">{{ modGames(mod).map(getGameLabelOnly).join(', ') }}</span>
+                      <template v-if="mod.categories.length > 0">
+                        <span class="meta-sep" aria-hidden="true">&middot;</span>
+                        <span class="mod-meta-cats">{{ formatCategories(mod.categories) }}</span>
+                      </template>
+                    </div>
+                  </div>
+                </div>
+
+                <div class="mod-stats">
+                  <span class="mod-downloads">
+                    <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 15V3m0 12-4-4m4 4 4-4M2 17l.62 2.48A2 2 0 0 0 4.56 21h14.88a2 2 0 0 0 1.94-1.52L22 17" /></svg>
+                    {{ formatNumber(mod.downloads) }}
+                  </span>
+                  <span v-if="mod.latestVersion" class="mod-version">v{{ mod.latestVersion.version }}</span>
+                </div>
+              </NuxtLink>
+            </div>
+
+            <div v-if="totalPages > 1" class="pagination-container">
+              <button type="button" class="pagination-btn" :disabled="currentPage === 1" @click="changePage(currentPage - 1)">
+                {{ t('pagination.prev') }}
+              </button>
+              <div class="pagination-pages">
+                <button
+                  v-for="p in visiblePages"
+                  :key="p"
+                  type="button"
+                  class="pagination-page-btn"
+                  :class="{ active: p === currentPage }"
+                  @click="changePage(p)"
+                >
+                  {{ p }}
+                </button>
+              </div>
+              <button type="button" class="pagination-btn" :disabled="currentPage === totalPages" @click="changePage(currentPage + 1)">
+                {{ t('pagination.next') }}
               </button>
             </div>
-            <button type="button" class="pagination-btn" :disabled="currentPage === totalPages" @click="changePage(currentPage + 1)">
-              {{ t('pagination.next') }}
-            </button>
           </div>
-        </template>
 
-        <div v-else class="empty-state">
-          <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M21 8 12 3 3 8v8l9 5 9-5V8Z" /><path d="m3 8 9 5 9-5M12 13v8" /></svg>
-          <p>{{ t('home.no_mods') }}</p>
-        </div>
+          <div v-else key="mods-empty" class="empty-state">
+            <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M21 8 12 3 3 8v8l9 5 9-5V8Z" /><path d="m3 8 9 5 9-5M12 13v8" /></svg>
+            <p>{{ t('home.no_mods') }}</p>
+          </div>
+        </Transition>
       </section>
     </div>
   </div>
@@ -216,6 +221,7 @@ import { useI18n, useSeoMeta } from '#imports'
 import { creditedPeople } from '../utils/credits'
 import { GAME_IDS, gameLabelKey } from '../utils/games'
 import { useHomeModsCache, useModTransitionStyle } from '../composables/useViewTransitionMod'
+import { prefetchRoute, useCachedApiFetch } from '../composables/useRoutePrefetch'
 
 interface ModVersion {
   version: string
@@ -321,6 +327,16 @@ const homeModsCache = useHomeModsCache()
 const modTransitionStyle = useModTransitionStyle()
 const cachedHome = import.meta.client ? homeModsCache.value : null
 
+interface ModsListResponse {
+  mods: ModItem[]
+  pagination?: { total: number; page: number; limit: number; totalPages: number }
+}
+
+const DEFAULT_MODS_URL = '/api/mods?page=1&limit=12&sortBy=downloads_desc'
+const initialModsResponse = cachedHome
+  ? null
+  : (await useCachedApiFetch<ModsListResponse>(DEFAULT_MODS_URL)).data.value
+
 const activeGames = ref<string[]>(cachedHome ? [...cachedHome.activeGames] : [])
 
 const isAllGamesActive = computed(() => {
@@ -352,16 +368,38 @@ const toggleGame = (game: string) => {
 const activeCategories = ref<string[]>(cachedHome ? [...cachedHome.activeCategories] : [])
 const searchQuery = ref(cachedHome ? cachedHome.searchQuery : '')
 const sortBy = ref(cachedHome ? cachedHome.sortBy : 'downloads_desc')
-const mods = ref<ModItem[]>(cachedHome ? (cachedHome.mods as ModItem[]) : [])
-const loadingMods = ref(!cachedHome)
+const mods = ref<ModItem[]>(
+  cachedHome
+    ? (cachedHome.mods as ModItem[])
+    : (initialModsResponse?.mods ?? [])
+)
+const loadingMods = ref(!cachedHome && !initialModsResponse)
+const animateRows = ref(false)
 
 // Pagination states
-const currentPage = ref(cachedHome ? cachedHome.currentPage : 1)
-const totalPages = ref(cachedHome ? cachedHome.totalPages : 1)
-const totalMods = ref(cachedHome ? cachedHome.totalMods : 0)
+const currentPage = ref(cachedHome ? cachedHome.currentPage : (initialModsResponse?.pagination?.page ?? 1))
+const totalPages = ref(cachedHome ? cachedHome.totalPages : (initialModsResponse?.pagination?.totalPages ?? 1))
+const totalMods = ref(cachedHome ? cachedHome.totalMods : (initialModsResponse?.pagination?.total ?? mods.value.length))
+
+const saveHomeCache = () => {
+  if (!import.meta.client) return
+  homeModsCache.value = {
+    mods: mods.value,
+    currentPage: currentPage.value,
+    totalPages: totalPages.value,
+    totalMods: totalMods.value,
+    activeGames: [...activeGames.value],
+    activeCategories: [...activeCategories.value],
+    searchQuery: searchQuery.value,
+    sortBy: sortBy.value
+  }
+}
 
 const fetchMods = async (silent = false) => {
-  if (!silent) loadingMods.value = true
+  if (!silent) {
+    animateRows.value = false
+    loadingMods.value = true
+  }
   try {
     const params: Record<string, string> = {
       page: String(currentPage.value),
@@ -388,16 +426,8 @@ const fetchMods = async (silent = false) => {
       totalMods.value = mods.value.length
       totalPages.value = 1
     }
-    homeModsCache.value = {
-      mods: mods.value,
-      currentPage: currentPage.value,
-      totalPages: totalPages.value,
-      totalMods: totalMods.value,
-      activeGames: [...activeGames.value],
-      activeCategories: [...activeCategories.value],
-      searchQuery: searchQuery.value,
-      sortBy: sortBy.value
-    }
+    if (!silent) animateRows.value = true
+    saveHomeCache()
   } catch (error) {
     console.error('Failed to load mods:', error)
   } finally {
@@ -529,8 +559,16 @@ onMounted(() => {
     }
   }
 
+  if (initialModsResponse && !cachedHome) {
+    saveHomeCache()
+  }
+
   if (!hasChanges) {
-    fetchMods(Boolean(cachedHome))
+    if (cachedHome) {
+      fetchMods(true)
+    } else if (!initialModsResponse) {
+      fetchMods()
+    }
   }
 })
 </script>
@@ -1017,6 +1055,43 @@ onMounted(() => {
     width: auto;
     min-width: 156px;
     max-width: 60%;
+  }
+}
+
+/* M3 Expressive Skeleton -> Content Fade-Through + staggered row settle */
+.mods-fade-leave-active {
+  transition: opacity var(--dur-fast) var(--ease-effects-fast);
+}
+
+.mods-fade-leave-to {
+  opacity: 0;
+}
+
+.mods-fade-enter-active {
+  transition: opacity var(--dur-base) var(--ease-effects);
+}
+
+.mods-fade-enter-from {
+  opacity: 0;
+}
+
+.mods-list.is-entering .mod-row {
+  animation:
+    mod-row-fade var(--dur-base) var(--ease-effects) calc(var(--row-idx, 0) * 22ms) both,
+    mod-row-rise var(--dur-spatial) var(--ease-spatial) calc(var(--row-idx, 0) * 22ms) both;
+}
+
+@keyframes mod-row-fade {
+  from { opacity: 0; }
+}
+
+@keyframes mod-row-rise {
+  from { transform: translateY(10px); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .mods-list.is-entering .mod-row {
+    animation: none;
   }
 }
 </style>

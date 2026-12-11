@@ -19,7 +19,13 @@
 
       <ul v-else class="orgs-list rule-list">
         <li v-for="o in allOrgs" :key="o._id" class="rule-row rule-row-interactive">
-          <NuxtLink :to="`/orgs/${o.slug}`" class="orgs-item">
+          <NuxtLink
+            :to="`/orgs/${o.slug}`"
+            class="orgs-item"
+            @pointerenter="prefetchRoute(`/orgs/${o.slug}`)"
+            @focusin="prefetchRoute(`/orgs/${o.slug}`)"
+            @pointerdown="prefetchRoute(`/orgs/${o.slug}`)"
+          >
             <OrgAvatar :name="o.name" :logo="o.logo" :size="48" />
             <div class="orgs-item-main">
               <div class="orgs-item-head">
@@ -82,13 +88,14 @@
 
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue'
-import { useFetch, useI18n, navigateTo, useSeoMeta } from '#imports'
+import { useI18n, navigateTo, useSeoMeta } from '#imports'
 import { useAuth } from '../../composables/useAuth'
+import { invalidateRouteCache, prefetchRoute, useCachedApiFetch } from '../../composables/useRoutePrefetch'
 
 const { t } = useI18n()
 const { user } = useAuth()
 
-const { data: directory } = await useFetch<{
+const { data: directory } = await useCachedApiFetch<{
   organizations: { _id: string; name: string; slug: string; description: string; logo: string; modCount: number; memberCount: number }[]
 }>('/api/orgs')
 const allOrgs = computed(() => directory.value?.organizations ?? [])
@@ -114,6 +121,7 @@ const createOrg = async () => {
   orgError.value = ''
   try {
     const res = await $fetch<{ organization: { slug: string } }>('/api/orgs', { method: 'POST', body: newOrg.value })
+    invalidateRouteCache('/api/orgs')
     await navigateTo(`/orgs/${res.organization.slug}`)
   } catch (err: unknown) {
     const e = err as { data?: { statusMessage?: string } }
