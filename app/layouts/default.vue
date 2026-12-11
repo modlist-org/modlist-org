@@ -71,7 +71,7 @@
                 <path d="m5.5 7.75 4.5 4.5 4.5-4.5" />
               </svg>
             </button>
-            <Transition :css="false" v-bind="expandHooks">
+            <Transition name="user-menu-pop">
               <div v-if="userMenuOpen" role="menu" class="user-menu-panel" @click="userMenuOpen = false">
                 <div class="user-menu-header">
                   <strong>{{ user.globalName || user.username }}</strong>
@@ -180,7 +180,6 @@
 <script setup lang="ts">
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useI18n } from '#imports'
-import { expandHooks } from '../utils/expandHooks'
 import { useOverlayerState } from '../composables/useOverlayerState'
 import type { SupportedLocale } from '../composables/useOverlayerState'
 import { useAuth } from '../composables/useAuth'
