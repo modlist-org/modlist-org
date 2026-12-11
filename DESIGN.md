@@ -31,6 +31,7 @@ Architectural dark registry system for rhythm-game mods (ADOFAI, Rhythm Doctor, 
 ## Motion & Accessibility
 
 - **Transitions**: Material 3 Expressive spring tokens in `tokens.css` (`linear()` with `cubic-bezier` fallback): **Spatial** springs (`fast` ζ=0.6/k=800, `default` ζ=0.8/k=380, `slow` ζ=0.8/k=200) for movement, scale, rotation, and size; critically damped **Effects** springs (ζ=1.0, zero overshoot) for color, background, border, and opacity. Explicit properties only; never `transition: all`.
+- **Page Transitions**: Native View Transitions API (`experimental.viewTransition`) with persistent `site-header`, directional M3E Shared Axis X (`forward`/`backward`) on detail/edit drill-downs, and fade-through between sibling routes (`app/plugins/view-transitions.client.ts`).
 - **Reduced Motion**: Honored globally via `@media (prefers-reduced-motion: reduce)` and in `app/utils/expandHooks.ts`.
 - **Forced Colors**: `@media (forced-colors: active)` provides explicit system borders and highlights for controls, panels, and active indicators.
 - **Local UI Primitives**: `UIDropdown.vue` (ARIA combobox/listbox with keyboard navigation and viewport flip), `UIToggle.vue` (radio-circle indicator over native `<input type="checkbox">`), `expandHooks.ts`, and `useOverlayerState.ts`.

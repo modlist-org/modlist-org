@@ -35,6 +35,7 @@
   top: 0;
   z-index: var(--z-sticky-nav);
   height: var(--header-height);
+  view-transition-name: site-header;
   background: var(--bg);
   border-bottom: var(--rule-hair) solid var(--border);
   transition: background-color var(--dur-base) var(--ease-out), border-color var(--dur-base) var(--ease-out), box-shadow var(--dur-base) var(--ease-out);
@@ -1387,6 +1388,104 @@ label {
 .tooltip-fade-leave-to {
   opacity: 0;
   transform: translateY(4px) scale(0.95);
+}
+
+/* ==========================================================================
+   Page View Transitions (Material 3 Expressive: Shared Axis & Fade-Through)
+   ========================================================================== */
+::view-transition-group(site-header) {
+  animation: none;
+  z-index: 10;
+}
+
+::view-transition-old(site-header) {
+  animation: none;
+  opacity: 0;
+}
+
+::view-transition-new(site-header) {
+  animation: none;
+  opacity: 1;
+}
+
+::view-transition-group(root) {
+  animation: none;
+}
+
+::view-transition-old(root) {
+  animation:
+    vt-fade-out var(--dur-fast) var(--ease-effects-fast) both,
+    vt-shift-up-out var(--dur-fast) var(--ease-effects-fast) both;
+}
+
+::view-transition-new(root) {
+  animation:
+    vt-fade-in var(--dur-base) var(--ease-effects) both,
+    vt-shift-up-in var(--dur-spatial) var(--ease-spatial) both;
+}
+
+html:active-view-transition-type(forward)::view-transition-old(root) {
+  animation:
+    vt-fade-out var(--dur-fast) var(--ease-effects-fast) both,
+    vt-shift-left-out var(--dur-base) var(--ease-effects) both;
+}
+
+html:active-view-transition-type(forward)::view-transition-new(root) {
+  animation:
+    vt-fade-in var(--dur-base) var(--ease-effects) both,
+    vt-shift-from-right var(--dur-spatial) var(--ease-spatial) both;
+}
+
+html:active-view-transition-type(backward)::view-transition-old(root) {
+  animation:
+    vt-fade-out var(--dur-fast) var(--ease-effects-fast) both,
+    vt-shift-right-out var(--dur-base) var(--ease-effects) both;
+}
+
+html:active-view-transition-type(backward)::view-transition-new(root) {
+  animation:
+    vt-fade-in var(--dur-base) var(--ease-effects) both,
+    vt-shift-from-left var(--dur-spatial) var(--ease-spatial) both;
+}
+
+@keyframes vt-fade-out {
+  to { opacity: 0; }
+}
+
+@keyframes vt-fade-in {
+  from { opacity: 0; }
+}
+
+@keyframes vt-shift-up-out {
+  to { transform: translateY(-8px); }
+}
+
+@keyframes vt-shift-up-in {
+  from { transform: translateY(14px); }
+}
+
+@keyframes vt-shift-left-out {
+  to { transform: translateX(-24px); }
+}
+
+@keyframes vt-shift-from-right {
+  from { transform: translateX(28px); }
+}
+
+@keyframes vt-shift-right-out {
+  to { transform: translateX(24px); }
+}
+
+@keyframes vt-shift-from-left {
+  from { transform: translateX(-28px); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  ::view-transition-group(*),
+  ::view-transition-old(*),
+  ::view-transition-new(*) {
+    animation: none !important;
+  }
 }
 
 /* ==========================================================================
