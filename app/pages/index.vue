@@ -817,8 +817,6 @@ onMounted(() => {
   flex-shrink: 0;
   border-radius: var(--radius-card);
   overflow: hidden;
-  background: var(--surface-2);
-  border: var(--rule-hair) solid var(--border);
 }
 
 .mod-logo img,

@@ -532,8 +532,6 @@ h1, h2, h3, .page-title, .section-title {
   flex-shrink: 0;
   border-radius: var(--radius-card);
   overflow: hidden;
-  background: var(--surface);
-  border: var(--rule-hair) solid var(--border);
 }
 
 .mod-logo img,

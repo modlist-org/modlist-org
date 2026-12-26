@@ -829,8 +829,6 @@ textarea {
   flex-shrink: 0;
   border-radius: var(--radius-card);
   overflow: hidden;
-  background: var(--surface);
-  border: var(--rule-hair) solid var(--border);
 }
 
 .logo-tile img,

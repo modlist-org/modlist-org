@@ -1567,7 +1567,7 @@ onMounted(() => {
 /* Editorial Counter Header */
 .mod-header {
   display: grid;
-  grid-template-columns: 96px minmax(0, 1fr) minmax(272px, 340px);
+  grid-template-columns: 96px minmax(0, 1fr) 300px;
   align-items: start;
   gap: var(--space-lg) var(--space-xl);
   padding: var(--space-sm) 0 var(--space-xl);
@@ -1580,8 +1580,6 @@ onMounted(() => {
   flex-shrink: 0;
   border-radius: var(--radius-card);
   overflow: hidden;
-  background: var(--surface-2);
-  border: var(--rule-hair) solid var(--border);
 }
 
 .mod-logo img,
@@ -1745,7 +1743,7 @@ a.creator-link:hover .creator-name {
 
 .editor-actions {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  grid-template-columns: auto auto;
   gap: var(--space-xs);
   padding-top: var(--space-sm);
   border-top: var(--rule-hair) solid var(--border);
@@ -2046,6 +2044,14 @@ a.creator-link:hover .creator-name {
   flex-direction: column;
 }
 
+/* Same size as the UIDropdown beside it */
+.update-form .form-row input {
+  height: 38px;
+  padding: 0 12px;
+  font-size: var(--text-sm);
+  font-weight: 500;
+}
+
 .form-message {
   margin-bottom: var(--space-md);
 }
@@ -2210,8 +2216,6 @@ a.creator-link:hover .creator-name {
   flex-shrink: 0;
   border-radius: var(--radius-sm);
   overflow: hidden;
-  background: var(--surface-2);
-  border: var(--rule-hair) solid var(--border);
 }
 
 .dep-logo img,

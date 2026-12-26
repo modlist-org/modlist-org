@@ -48,10 +48,10 @@
           @input="patch(i, { url: ($event.target as HTMLInputElement).value })"
         >
         <button
-          v-if="modelValue.length > 1"
           type="button"
           class="btn btn-ghost btn-icon file-remove"
           :aria-label="t('files.remove')"
+          :disabled="modelValue.length === 1"
           @click="remove(i)"
         >
           <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18" /></svg>
@@ -134,9 +134,10 @@ const remove = (index: number) => {
 .file-row input {
   min-width: 0;
   width: 100%;
+  height: 38px;
+  padding: 0 12px;
   font-size: var(--text-sm);
-  padding: 8px var(--space-sm);
-  min-height: 38px;
+  font-weight: 500;
 }
 
 .file-pick {
@@ -149,9 +150,14 @@ const remove = (index: number) => {
   color: var(--text-tertiary);
 }
 
-.file-remove:hover {
+.file-remove:hover:not(:disabled) {
   color: var(--danger);
   background: var(--danger-soft);
+}
+
+/* The only file can't be removed */
+.file-remove:disabled {
+  opacity: 0.3;
 }
 
 .file-remove svg {
@@ -169,10 +175,6 @@ const remove = (index: number) => {
   }
 
   .file-game {
-    grid-column: 1 / 3;
-  }
-
-  .file-url {
     grid-column: 1 / -1;
   }
 }

@@ -37,7 +37,6 @@ const swatch = computed(() => {
   justify-content: center;
   flex-shrink: 0;
   border-radius: var(--radius-sm);
-  border: var(--rule-hair) solid var(--border-strong);
   object-fit: cover;
   color: var(--text);
   font-weight: 800;

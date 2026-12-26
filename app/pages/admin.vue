@@ -961,8 +961,6 @@ h1, h2, h3, .page-title {
   flex-shrink: 0;
   border-radius: var(--radius-sm);
   overflow: hidden;
-  background: var(--surface);
-  border: var(--rule-hair) solid var(--border);
 }
 
 .review-logo img,
