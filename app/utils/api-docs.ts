@@ -88,7 +88,7 @@ export const API_BOT_SCOPES: Array<{ scope: string; description: string }> = [
 ]
 
 export const API_ENUMS: Array<{ name: string; values: string; notes: string }> = [
-  { name: 'Game', values: 'adofai | rhythm-doctor | dancing-line', notes: 'Target game identifiers for mods and filters.' },
+  { name: 'Game', values: 'all | adofai | rhythm-doctor | dancing-line', notes: 'Target game identifiers for mods and filters. On a mod, all means every game: it replaces the other values and only human admins can set it.' },
   { name: 'Category', values: 'ui | gameplay | utility | visuals | library', notes: 'At least one required per mod.' },
   { name: 'ModLoader', values: 'melonloader | umm | bepinex', notes: 'Optional loader tag on version files and download queries.' },
   { name: 'ModPlatform', values: 'windows | macos | linux', notes: 'Optional OS tag; /download auto-detects from User-Agent if omitted.' },
@@ -385,7 +385,7 @@ export const API_SECTIONS: ApiSection[] = [
           zh: '分页列出并按条件筛选、排序模组。'
         },
         params: [
-          { name: 'game', in: 'query', type: 'string', default: 'all', description: 'all or comma-separated Game values.' },
+          { name: 'game', in: 'query', type: 'string', default: 'all', description: 'all or comma-separated Game values. Mods targeting all match every game; an unlisted game returns only those.' },
           { name: 'categories', in: 'query', type: 'string', default: 'all', description: 'all or comma-separated Category values.' },
           { name: 'search', in: 'query', type: 'string', description: 'Substring match on name, summary, or slug.' },
           { name: 'slugs', in: 'query', type: 'string', description: 'Comma-separated slugs (max 90).' },
@@ -430,7 +430,7 @@ export const API_SECTIONS: ApiSection[] = [
         params: [
           { name: 'name', in: 'body', type: 'string', required: true, description: 'Display name of the mod.' },
           { name: 'slug', in: 'body', type: 'string', required: true, description: 'Unique slug (normalized to lowercase [a-z0-9-_]).' },
-          { name: 'games', in: 'body', type: 'Game[]', required: true, description: 'Target games (>= 1). Legacy single game field also accepted.' },
+          { name: 'games', in: 'body', type: 'Game[]', required: true, description: 'Target games (>= 1). Legacy single game field also accepted. all is admin only.' },
           { name: 'categories', in: 'body', type: 'Category[]', required: true, description: 'At least one valid category.' },
           { name: 'summary', in: 'body', type: 'string', required: true, description: 'Short one-line summary.' },
           { name: 'version', in: 'body', type: 'string', required: true, description: 'Initial version string (e.g. 1.0.0).' },
@@ -453,7 +453,7 @@ export const API_SECTIONS: ApiSection[] = [
   "mod": { "id": "65f1a2b3c4d5e6f708192a3d", "slug": "example-mod", "isApproved": true }
 }`,
         details: 'Verified developers, admins, and bots with mods:auto_approve skip moderation and publish immediately; others enter the review queue.',
-        errors: ['400 Validation error or duplicate slug', '401 Unauthorized', '403 Missing mods:create scope or not an org member'],
+        errors: ['400 Validation error or duplicate slug', '401 Unauthorized', '403 Missing mods:create scope, not an org member, or all games without admin'],
         example: `curl -X POST {{origin}}/api/mods \\
   -H "Authorization: Bearer <token>" \\
   -H "Content-Type: application/json" \\
@@ -521,7 +521,7 @@ export const API_SECTIONS: ApiSection[] = [
           { name: 'summary', in: 'body', type: 'string', description: 'Updated short summary.' },
           { name: 'description', in: 'body', type: 'string', description: 'Updated Markdown description.' },
           { name: 'translations', in: 'body', type: 'ModTranslations', description: 'Per-locale summary/description overrides.' },
-          { name: 'games', in: 'body', type: 'Game[]', description: 'Updated target games (>= 1).' },
+          { name: 'games', in: 'body', type: 'Game[]', description: 'Updated target games (>= 1). Only admins can add all.' },
           { name: 'categories', in: 'body', type: 'Category[]', description: 'Updated categories (>= 1).' },
           { name: 'logo', in: 'body', type: 'string', description: 'New logo input or "" to clear.' },
           { name: 'sourceUrl', in: 'body', type: 'string', description: 'Repository URL.' },

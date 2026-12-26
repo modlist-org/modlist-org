@@ -19,6 +19,7 @@ import {
 import { storeLogo } from '../../../utils/logo'
 import { runInBackground, sendAdminPendingWebhook } from '../../../utils/webhook'
 import { requireBotPermission } from '../../../utils/bot'
+import { requireAllGamesAllowed } from '../../../utils/admin'
 
 export default defineEventHandler(async (event) => {
   const slug = getRouterParam(event, 'slug')?.toLowerCase()
@@ -89,6 +90,7 @@ export default defineEventHandler(async (event) => {
       throw createError({ statusCode: 400, statusMessage: 'Select at least one target game.' })
     }
     const currentGames = modGames(mod)
+    if (requestedGames) requireAllGamesAllowed(currentUser, requestedGames, currentGames)
     const targetGames = requestedGames ?? currentGames
     const gamesChanged = !!requestedGames && (requestedGames.length !== currentGames.length || requestedGames.some((g, i) => g !== currentGames[i]))
     const storedLogo = logo !== undefined ? await storeLogo(event, logo) : undefined

@@ -70,7 +70,7 @@
 import { computed, nextTick, onBeforeUnmount, onMounted, ref } from 'vue'
 import { useI18n } from '#imports'
 import { expandHooks } from '../utils/expandHooks'
-import { GAME_IDS, gameLabelKey } from '../utils/games'
+import { ALL_GAMES, GAME_IDS, gameLabelKey } from '../utils/games'
 
 const props = withDefaults(defineProps<{
   modelValue: string[]
@@ -101,11 +101,15 @@ const filteredOptions = computed(() => {
   return props.options.filter((id) => label(id).toLowerCase().includes(q) || id.includes(q))
 })
 
+// ALL_GAMES and specific games replace each other
 const toggle = (id: string) => {
-  const next = props.modelValue.includes(id)
-    ? props.modelValue.filter((g) => g !== id)
-    : [...props.modelValue, id]
-  emit('update:modelValue', next)
+  if (props.modelValue.includes(id)) {
+    emit('update:modelValue', props.modelValue.filter((g) => g !== id))
+  } else if (id === ALL_GAMES) {
+    emit('update:modelValue', [ALL_GAMES])
+  } else {
+    emit('update:modelValue', [...props.modelValue.filter((g) => g !== ALL_GAMES), id])
+  }
 }
 
 const toggleOpen = () => {

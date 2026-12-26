@@ -2,7 +2,9 @@ import { sql } from 'drizzle-orm'
 import { sqliteTable, text, integer, index, primaryKey } from 'drizzle-orm/sqlite-core'
 import type { LoaderDownloads, PlatformDownloads, VersionFile } from '../utils/mod-platform'
 
-export const GAMES = ['adofai', 'rhythm-doctor', 'dancing-line'] as const
+// Target "every game". Only admins can set it, and it replaces any specific games
+export const ALL_GAMES = 'all'
+export const GAMES = [ALL_GAMES, 'adofai', 'rhythm-doctor', 'dancing-line'] as const
 export const CATEGORIES = ['ui', 'gameplay', 'utility', 'visuals', 'library'] as const
 
 export const LOCALES = ['en-US', 'ko-KR', 'zh-CN'] as const
@@ -59,7 +61,8 @@ export function isGame(value: unknown): value is Game {
 // Accepts `games` (array) or legacy `game` (string); returns a de-duplicated, ordered list
 export function normalizeGames(games: unknown, game?: unknown): Game[] {
   const list = Array.isArray(games) ? games : game !== undefined ? [game] : []
-  return [...new Set(list.filter(isGame))]
+  const valid = [...new Set(list.filter(isGame))]
+  return valid.includes(ALL_GAMES) ? [ALL_GAMES] : valid
 }
 
 export interface PendingModEdit {

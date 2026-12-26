@@ -44,7 +44,7 @@
 
             <div class="form-group">
               <span id="mod-game-label" class="field-label">{{ t('submit.game') }}</span>
-              <GameMultiSelect v-model="form.games" labelledby="mod-game-label" />
+              <GameMultiSelect v-model="form.games" :options="gameOptions" labelledby="mod-game-label" />
               <span class="form-help-text">{{ t('submit.game_multi_help') }}</span>
             </div>
 
@@ -300,6 +300,7 @@
 <script setup lang="ts">
 import { MAX_LOGO_BYTES, MAX_SOURCE_BYTES, dataUrlBytes, prepareLogo } from '../../utils/logo-image'
 import type { ModTranslations } from '../../utils/locales'
+import { ALL_GAMES, sharesGame, targetGameOptions } from '../../utils/games'
 import { ref, onMounted, computed, watch } from 'vue'
 import { useRoute, useI18n, navigateTo, useSeoMeta } from '#imports'
 import { useAuth } from '../../composables/useAuth'
@@ -355,7 +356,7 @@ interface ModItem {
   summary: string
   description?: string
   translations?: ModTranslations
-  game: 'adofai' | 'rhythm-doctor' | 'dancing-line'
+  game: 'all' | 'adofai' | 'rhythm-doctor' | 'dancing-line'
   games?: string[]
   categories: Array<'ui' | 'gameplay' | 'utility' | 'visuals' | 'library'>
   authorId: {
@@ -381,7 +382,7 @@ interface ModItem {
     summary?: string
     description?: string
     translations?: ModTranslations
-    game?: 'adofai' | 'rhythm-doctor' | 'dancing-line'
+    game?: 'all' | 'adofai' | 'rhythm-doctor' | 'dancing-line'
     games?: string[]
     categories?: Array<'ui' | 'gameplay' | 'utility' | 'visuals' | 'library'>
     logo?: string
@@ -479,6 +480,9 @@ watch(user, async (u) => {
     myOrgRoles.value = {}
   }
 }, { immediate: true })
+
+// Same rule as the API: only admins can pick ALL_GAMES, others can keep it on a mod that already has it
+const gameOptions = computed(() => targetGameOptions(user.value?.isAdmin || mod.value?.games?.includes(ALL_GAMES)))
 
 const requiresReview = computed(() => !!mod.value?.isApproved && !user.value?.isAdmin && !user.value?.isVerifiedDeveloper)
 
@@ -638,7 +642,7 @@ const removeDependency = (depId: string) => {
 watch(() => [...form.value.games], (games) => {
   selectedDependencies.value = selectedDependencies.value.filter((d) => {
     const depGames = d.games?.length ? d.games : d.game ? [d.game] : []
-    return depGames.length === 0 || depGames.some((g) => games.includes(g))
+    return depGames.length === 0 || sharesGame(depGames, games)
   })
   dependencySearchQuery.value = ''
   dependencySearchResults.value = []

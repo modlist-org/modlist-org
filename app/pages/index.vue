@@ -240,7 +240,7 @@ interface ModItem {
   slug: string
   summary: string
   description?: string
-  game: 'adofai' | 'rhythm-doctor' | 'dancing-line'
+  game: 'all' | 'adofai' | 'rhythm-doctor' | 'dancing-line'
   games?: string[]
   categories: Array<'ui' | 'gameplay' | 'utility' | 'visuals' | 'library'>
   authorId?: {

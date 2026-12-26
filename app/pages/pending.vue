@@ -155,6 +155,7 @@
 
 <script setup lang="ts">
 import { localizedText } from '../utils/locales'
+import { gameLabelKey } from '../utils/games'
 import { ref, onMounted } from 'vue'
 import { useI18n, navigateTo, useSeoMeta } from '#imports'
 import { useAuth } from '../composables/useAuth'
@@ -177,7 +178,7 @@ interface ModItem {
   slug: string
   summary: string
   description?: string
-  game: 'adofai' | 'rhythm-doctor' | 'dancing-line'
+  game: 'all' | 'adofai' | 'rhythm-doctor' | 'dancing-line'
   games?: string[]
   categories: Array<'ui' | 'gameplay' | 'utility' | 'visuals' | 'library'>
   authorId?: {
@@ -305,12 +306,7 @@ const respondInvitation = async (inv: Invitation, action: 'accept' | 'reject') =
   }
 }
 
-const getGameLabel = (game: string) => {
-  if (game === 'adofai') return t('games.adofai')
-  if (game === 'rhythm-doctor') return t('games.rhythm_doctor')
-  if (game === 'dancing-line') return t('games.dancing_line')
-  return game
-}
+const getGameLabel = (game: string) => t(gameLabelKey(game))
 
 const getCategoryLabelOnly = (val: string) => {
   if (val === 'ui') return t('categories.ui')

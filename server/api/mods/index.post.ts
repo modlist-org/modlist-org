@@ -3,6 +3,7 @@ import { useDb, newId } from '../../utils/db'
 import { isHttpUrl, parseVersionInput } from '../../utils/mod-platform'
 import { collaboratorRows, dependencyRows, findModBySlug, hydrateMods, isOrgMember, orgMemberIds, validateDependencyIds, validateUserIds } from '../../utils/mod-repo'
 import { actingUserIds, requireBotPermission } from '../../utils/bot'
+import { requireAllGamesAllowed } from '../../utils/admin'
 import { storeLogo } from '../../utils/logo'
 import { runInBackground, sendAdminPendingWebhook, sendDiscordWebhook } from '../../utils/webhook'
 
@@ -45,6 +46,7 @@ export default defineEventHandler(async (event) => {
       statusMessage: 'Required fields: name, slug, game, categories, summary, version, and at least one platform download link.'
     })
   }
+  requireAllGamesAllowed(currentUser, targetGames)
 
   const { version, files, downloadUrl: normalizedDownloadUrl, platformDownloads: normalizedPlatformDownloads, loaderDownloads, gameVersion, isBeta } = parseVersionInput(body)
 

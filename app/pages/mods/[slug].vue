@@ -666,6 +666,7 @@ import { useHomeModsCache, useModTransitionStyle } from '../../composables/useVi
 import { getCachedApiData, prefetchRoute, setCachedApiData, useCachedApiFetch } from '../../composables/useRoutePrefetch'
 import { renderSafeMarkdown } from '../../utils/markdown'
 import { SITE_LOCALES } from '../../utils/locales'
+import { gameLabelKey } from '../../utils/games'
 import { emptyFileRow, filesFromApi, filesToBody, hasFile, loaderLabel, platformLabel } from '../../utils/loaders'
 import type { ModTranslations } from '../../utils/locales'
 
@@ -717,7 +718,7 @@ interface PendingEdit {
   summary?: string
   description?: string
   translations?: ModTranslations
-  game?: 'adofai' | 'rhythm-doctor' | 'dancing-line'
+  game?: 'all' | 'adofai' | 'rhythm-doctor' | 'dancing-line'
   games?: string[]
   categories?: Array<'ui' | 'gameplay' | 'utility' | 'visuals' | 'library'>
   logo?: string
@@ -734,7 +735,7 @@ interface ModItem {
   summary: string
   description?: string
   translations?: ModTranslations
-  game: 'adofai' | 'rhythm-doctor' | 'dancing-line'
+  game: 'all' | 'adofai' | 'rhythm-doctor' | 'dancing-line'
   games?: string[]
   categories: Array<'ui' | 'gameplay' | 'utility' | 'visuals' | 'library'>
   authorId: CreatorUser | null
@@ -1240,12 +1241,7 @@ const renderChangelog = (text: string) => {
   }
 }
 
-const getGameLabel = (game: string) => {
-  if (game === 'adofai') return t('games.adofai')
-  if (game === 'rhythm-doctor') return t('games.rhythm_doctor')
-  if (game === 'dancing-line') return t('games.dancing_line')
-  return game
-}
+const getGameLabel = (game: string) => t(gameLabelKey(game))
 
 const getCategoryLabel = (val: string) => {
   if (val === 'ui') return t('categories.ui')

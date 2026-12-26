@@ -469,6 +469,7 @@
 
 <script setup lang="ts">
 import { SITE_LOCALES } from '../utils/locales'
+import { gameLabelKey } from '../utils/games'
 import { loaderLabel, platformLabel } from '../utils/loaders'
 import type { ModTranslation, ModTranslations } from '../utils/locales'
 import { ref, computed, watch } from 'vue'
@@ -570,7 +571,7 @@ interface PendingEdit {
   summary?: string
   description?: string
   translations?: ModTranslations
-  game?: 'adofai' | 'rhythm-doctor' | 'dancing-line'
+  game?: 'all' | 'adofai' | 'rhythm-doctor' | 'dancing-line'
   games?: string[]
   categories?: Array<'ui' | 'gameplay' | 'utility' | 'visuals' | 'library'>
   logo?: string
@@ -587,7 +588,7 @@ interface ModItem {
   summary: string
   description?: string
   translations?: ModTranslations
-  game: 'adofai' | 'rhythm-doctor' | 'dancing-line'
+  game: 'all' | 'adofai' | 'rhythm-doctor' | 'dancing-line'
   games?: string[]
   categories: Array<'ui' | 'gameplay' | 'utility' | 'visuals' | 'library'>
   authorId: CreatorUser | null
@@ -856,12 +857,7 @@ const proposedGames = (mod: { game: string; games?: string[]; pendingEdit?: { ga
 const pendingGamesChanged = (mod: { game: string; games?: string[]; pendingEdit?: { game?: string; games?: string[] } | null }) =>
   proposedGames(mod).join(',') !== gamesOf(mod).join(',')
 
-const getGameLabel = (val: string) => {
-  if (val === 'adofai') return t('games.adofai')
-  if (val === 'rhythm-doctor') return t('games.rhythm_doctor')
-  if (val === 'dancing-line') return t('games.dancing_line')
-  return val
-}
+const getGameLabel = (game: string) => t(gameLabelKey(game))
 
 const formatDate = (dateStr: string) => {
   if (!dateStr) return ''

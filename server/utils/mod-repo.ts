@@ -1,5 +1,5 @@
 import { and, asc, eq, inArray, or, sql } from 'drizzle-orm'
-import { mods, modBranches, modCollaborators, modDependencies, modVersions, organizationMembers, organizations, users, normalizeBotPermissions } from '../db/schema'
+import { ALL_GAMES, mods, modBranches, modCollaborators, modDependencies, modVersions, organizationMembers, organizations, users, normalizeBotPermissions } from '../db/schema'
 import type { BotPermission, ModBranchRow, ModRow, ModVersionRow, PendingModEdit, UserRow, Category, Game, ModTranslations } from '../db/schema'
 import type { Db } from './db'
 import { inChunks } from './db'
@@ -408,6 +408,11 @@ export function modGames(mod: Pick<ModRow, 'game' | 'games'>): Game[] {
   return mod.games?.length ? mod.games : [mod.game]
 }
 
+// ALL_GAMES shares a game with everything
+function sharesGame(a: Game[], b: Game[]) {
+  return a.includes(ALL_GAMES) || b.includes(ALL_GAMES) || a.some((g) => b.includes(g))
+}
+
 // Keep only existing mods that share at least one game (dependency ids come from the client)
 export async function validateDependencyIds(db: Db, ids: unknown, games: Game[], selfId?: string): Promise<string[]> {
   if (!Array.isArray(ids)) return []
@@ -417,7 +422,7 @@ export async function validateDependencyIds(db: Db, ids: unknown, games: Game[],
   const rows = await inChunks(candidates, (chunk) =>
     db.select({ id: mods.id, game: mods.game, games: mods.games }).from(mods).where(inArray(mods.id, chunk))
   )
-  const valid = new Set(rows.filter((r) => modGames(r).some((g) => games.includes(g))).map((r) => r.id))
+  const valid = new Set(rows.filter((r) => sharesGame(modGames(r), games)).map((r) => r.id))
   return candidates.filter((id) => valid.has(id))
 }
 

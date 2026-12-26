@@ -46,7 +46,7 @@
 
           <div class="form-group">
             <span id="mod-game-label" class="field-label">{{ t('submit.game') }}</span>
-            <GameMultiSelect v-model="form.games" labelledby="mod-game-label" />
+            <GameMultiSelect v-model="form.games" :options="targetGameOptions(user?.isAdmin)" labelledby="mod-game-label" />
             <span class="form-help-text">{{ t('submit.game_multi_help') }}</span>
           </div>
 
@@ -332,6 +332,7 @@
 import { MAX_LOGO_BYTES, MAX_SOURCE_BYTES, dataUrlBytes, prepareLogo } from '../utils/logo-image'
 import type { ModTranslations } from '../utils/locales'
 import { emptyFileRow, filesToBody, hasFile } from '../utils/loaders'
+import { sharesGame, targetGameOptions } from '../utils/games'
 import { ref, onMounted, computed, watch } from 'vue'
 import { useI18n, navigateTo, useSeoMeta } from '#imports'
 import { useAuth } from '../composables/useAuth'
@@ -544,7 +545,7 @@ const removeDependency = (depId: string) => {
 watch(() => [...form.value.games], (games) => {
   selectedDependencies.value = selectedDependencies.value.filter((d) => {
     const depGames = d.games?.length ? d.games : d.game ? [d.game] : []
-    return depGames.length === 0 || depGames.some((g) => games.includes(g))
+    return depGames.length === 0 || sharesGame(depGames, games)
   })
   dependencySearchQuery.value = ''
   dependencySearchResults.value = []

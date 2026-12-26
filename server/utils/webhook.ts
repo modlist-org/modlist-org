@@ -1,4 +1,5 @@
 import type { H3Event } from 'h3'
+import { ALL_GAMES, GAMES } from '../db/schema'
 
 interface WebhookUser {
   username: string
@@ -53,6 +54,7 @@ interface DiscordEmbed {
 }
 
 const GAME_LABELS: Record<string, string> = {
+  [ALL_GAMES]: 'All Games',
   'adofai': 'A Dance of Fire and Ice',
   'rhythm-doctor': 'Rhythm Doctor',
   'dancing-line': 'Dancing Line'
@@ -208,7 +210,8 @@ export async function sendDiscordWebhook(
 
   // Beta releases only ping the "all updates" roles; stable releases ping both, for every target game
   const pings = new Set<string>()
-  for (const game of gamesOf(mod)) {
+  const targets = gamesOf(mod)
+  for (const game of targets.includes(ALL_GAMES) ? GAMES : targets) {
     const roles = gameRoles(config, game)
     if (!isBeta && roles.ping) pings.add(`<@&${roles.ping}>`)
     if (roles.all) pings.add(`<@&${roles.all}>`)

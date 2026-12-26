@@ -1,6 +1,6 @@
 import { and, asc, count, desc, eq, exists, inArray, or, sql } from 'drizzle-orm'
 import type { SQL } from 'drizzle-orm'
-import { mods, modCollaborators, organizationMembers, CATEGORIES, GAMES } from '../../db/schema'
+import { mods, modCollaborators, organizationMembers, ALL_GAMES, CATEGORIES, isGame } from '../../db/schema'
 import { useDb, likePattern } from '../../utils/db'
 import { hydrateMods, isModManager, latestVersions, stripDownloadUrls } from '../../utils/mod-repo'
 import { actingUserIds } from '../../utils/bot'
@@ -22,10 +22,9 @@ export default defineEventHandler(async (event) => {
   }
 
   if (game && game !== 'all') {
-    const validGames = game.split(',').filter((g): g is typeof GAMES[number] => (GAMES as readonly string[]).includes(g))
-    if (validGames.length > 0) {
-      conditions.push(sql`exists (select 1 from json_each(${mods.games}) where json_each.value in (${sql.join(validGames.map((g) => sql`${g}`), sql`, `)}))`)
-    }
+    // Mods for every game match any game, even one not listed here (NeoUMM asks for any Unity game)
+    const targets = [ALL_GAMES, ...game.split(',').filter(isGame)]
+    conditions.push(sql`exists (select 1 from json_each(${mods.games}) where json_each.value in (${sql.join(targets.map((g) => sql`${g}`), sql`, `)}))`)
   }
 
   if (categories && categories !== 'all') {
