@@ -188,31 +188,61 @@
           </div>
 
           <div v-if="mod.branches?.length > 1 || isEditable" class="branch-bar">
-            <div class="tab-bar" role="tablist">
-              <button
-                v-for="b in mod.branches"
-                :key="b._id"
-                type="button"
-                role="tab"
-                class="tab-item"
-                :class="{ active: b._id === selectedBranchId }"
-                :aria-selected="b._id === selectedBranchId"
-                @click="selectBranch(b._id)"
-              >
-                <span>{{ b.name }}</span>
-                <span v-if="b.isDefault" class="branch-default-note">({{ t('branch.default') }})</span>
-                <span v-if="b.isBeta" class="status-pill badge-beta">{{ t('branch.default_beta') }}</span>
-              </button>
-              <button v-if="isEditable" type="button" class="tab-item branch-add" @click="createBranch">
+            <div ref="branchTabs" class="tab-bar" role="tablist">
+              <template v-for="b in mod.branches" :key="b._id">
+                <BranchNameField
+                  v-if="branchEdit === b._id"
+                  :initial="b.name"
+                  :busy="branchBusy"
+                  :submit-label="t('update.save_edit')"
+                  @save="renameBranch"
+                  @cancel="closeBranchEdit"
+                />
+                <span v-else class="branch-tab" role="presentation">
+                  <button
+                    type="button"
+                    role="tab"
+                    class="tab-item"
+                    :class="{ active: b._id === selectedBranchId }"
+                    :aria-selected="b._id === selectedBranchId"
+                    @click="selectBranch(b._id)"
+                    @dblclick="openBranchEdit(b._id)"
+                  >
+                    <span>{{ b.name }}</span>
+                    <span v-if="b.isDefault" class="branch-default-note">({{ t('branch.default') }})</span>
+                    <span v-if="b.isBeta" class="status-pill badge-beta">{{ t('branch.default_beta') }}</span>
+                  </button>
+                  <button
+                    v-if="isEditable && b._id === selectedBranchId"
+                    v-tooltip="t('branch.rename')"
+                    type="button"
+                    class="btn btn-ghost btn-icon branch-rename"
+                    :aria-label="t('branch.rename')"
+                    @click="openBranchEdit(b._id)"
+                  >
+                    <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z" /></svg>
+                  </button>
+                </span>
+              </template>
+              <BranchNameField
+                v-if="branchEdit === NEW_BRANCH"
+                :busy="branchBusy"
+                :submit-label="t('branch.new')"
+                @save="createBranch"
+                @cancel="closeBranchEdit"
+              />
+              <button v-else-if="isEditable" type="button" class="tab-item branch-add" @click="openBranchEdit(NEW_BRANCH)">
                 + {{ t('branch.new') }}
               </button>
             </div>
 
-            <div v-if="isEditable && selectedBranch" class="branch-actions">
+            <p v-if="branchError" class="branch-error" role="alert">{{ branchError }}</p>
+
+            <div v-if="isEditable && selectedBranch && mod.branches.length > 1" class="branch-actions">
               <button v-if="!selectedBranch.isDefault" type="button" class="btn btn-ghost btn-sm" @click="updateBranch({ isDefault: true })">{{ t('branch.make_default') }}</button>
               <button v-if="!selectedBranch.isDefault && !selectedBranch.isBeta" type="button" class="btn btn-ghost btn-sm" @click="updateBranch({ isBeta: true })">{{ t('branch.make_beta') }}</button>
               <button v-if="selectedBranch.isBeta" type="button" class="btn btn-ghost btn-sm" @click="updateBranch({ isBeta: false })">{{ t('branch.unset_beta') }}</button>
-              <div v-if="mod.branches.length > 1" class="branch-sync-control">
+              <div class="branch-sync-control">
                 <span class="branch-sync-label">{{ t('branch.sync_with') }}</span>
                 <UIDropdown
                   :model-value="selectedBranch.syncedBranchId || ''"
@@ -224,7 +254,6 @@
                   @update:model-value="(id) => updateBranch({ syncedBranchId: id || null })"
                 />
               </div>
-              <button type="button" class="btn btn-ghost btn-sm" @click="renameBranch">{{ t('branch.rename') }}</button>
               <button v-if="!selectedBranch.isDefault" type="button" class="btn btn-danger-outline btn-sm" @click="deleteBranch">{{ t('branch.delete') }}</button>
             </div>
 
@@ -915,34 +944,60 @@ const syncTargetIds = computed(() => {
 
 const syncTargetLabel = (id: string) => id ? branchLabel(id) : t('branch.sync_none')
 
+// The branch being renamed in its tab, or NEW_BRANCH while naming a new one
+const NEW_BRANCH = 'new'
+const branchEdit = ref('')
+const branchBusy = ref(false)
+const branchError = ref('')
+const branchTabs = ref<HTMLElement | null>(null)
+
+const openBranchEdit = (id: string) => {
+  if (!isEditable.value || branchBusy.value) return
+  branchError.value = ''
+  branchEdit.value = id
+}
+
+const closeBranchEdit = async () => {
+  branchError.value = ''
+  branchEdit.value = ''
+  await nextTick()
+  branchTabs.value?.querySelector<HTMLElement>('[aria-selected="true"]')?.focus({ preventScroll: true })
+}
+
 const selectBranch = (id: string) => {
+  if (id !== selectedBranchId.value) {
+    branchError.value = ''
+    branchEdit.value = ''
+  }
   selectedBranchId.value = id
   versionPage.value = 1
   if (!editingVersionId.value) updateForm.value.branchId = id
 }
 
 const branchRequest = async (path: string, method: 'POST' | 'PUT' | 'DELETE', body?: Record<string, unknown>) => {
+  branchError.value = ''
+  branchBusy.value = true
   try {
     const res = await $fetch<{ branch?: { _id: string } }>(`/api/mods/${slug}/branches${path}`, { method, body })
-    await fetchModDetails()
+    await fetchModDetails(true)
     return res
   } catch (err: unknown) {
     const e = err as { data?: { statusMessage?: string } }
-    alert(e.data?.statusMessage || t('branch.failed'))
+    branchError.value = e.data?.statusMessage || t('branch.failed')
+  } finally {
+    branchBusy.value = false
   }
 }
 
-const createBranch = async () => {
-  const name = prompt(t('branch.name_prompt'))?.trim()
-  if (!name) return
+const createBranch = async (name: string) => {
   const res = await branchRequest('', 'POST', { name })
-  if (res?.branch) selectBranch(res.branch._id)
+  if (!res?.branch) return
+  selectBranch(res.branch._id)
+  await closeBranchEdit()
 }
 
-const renameBranch = async () => {
-  if (!selectedBranch.value) return
-  const name = prompt(t('branch.name_prompt'), selectedBranch.value.name)?.trim()
-  if (name && name !== selectedBranch.value.name) await branchRequest(`/${selectedBranch.value._id}`, 'PUT', { name })
+const renameBranch = async (name: string) => {
+  if (await branchRequest(`/${branchEdit.value}`, 'PUT', { name })) await closeBranchEdit()
 }
 
 const updateBranch = async (change: { isDefault?: boolean; isBeta?: boolean; syncedBranchId?: string | null }) => {
@@ -1190,8 +1245,9 @@ const getPlatformLabel = (platform: string) => {
 
 const fallbackGradientStyle = computed(() => getFallbackGradientStyle(mod.value?.name || 'M'))
 
-const fetchModDetails = async () => {
-  loading.value = true
+// quiet: refresh in place, without the loading screen
+const fetchModDetails = async (quiet = false) => {
+  loading.value = !quiet
   try {
     const response = await $fetch<ModDetailResponse>(`/api/mods/${slug}`)
     setCachedApiData(modApiUrl, response)
@@ -1202,7 +1258,7 @@ const fetchModDetails = async () => {
     versionPage.value = 1
   } catch (error) {
     console.error('Failed to load mod details:', error)
-    mod.value = null
+    if (!quiet) mod.value = null
   } finally {
     loading.value = false
   }
@@ -1821,12 +1877,52 @@ a.creator-link:hover .creator-name {
   margin-bottom: var(--space-md);
 }
 
+/* With nothing between the tabs and the list, one line is enough */
+.branch-bar:has(> .tab-bar:only-child) {
+  margin-bottom: 0;
+}
+
+.branch-bar:has(> .tab-bar:only-child) + .versions-list {
+  border-top: none;
+}
+
 .branch-default-note {
   font-weight: 400;
   color: var(--text-tertiary);
 }
 
+/* The active underline spans the tab and its rename button */
+.branch-tab {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  flex-shrink: 0;
+}
+
+.branch-tab .tab-item {
+  position: static;
+}
+
+.branch-rename {
+  width: 28px;
+  height: 28px;
+  color: var(--text-tertiary);
+}
+
+.branch-rename svg {
+  width: 14px;
+  height: 14px;
+}
+
+.branch-error {
+  margin: 0;
+  font-size: var(--text-sm);
+  color: var(--danger);
+}
+
 .branch-add {
+  flex-shrink: 0;
   color: var(--accent);
 }
 

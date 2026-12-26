@@ -268,7 +268,7 @@
   "branch.rename": "Rename",
   "branch.delete": "Delete branch",
   "branch.delete_confirm": "Delete branch \"{name}\" and all its versions?",
-  "branch.name_prompt": "Branch name (e.g. stable, beta, fork)",
+  "branch.name_prompt": "Branch name (e.g. beta)",
   "branch.empty": "No versions in this branch yet.",
   "branch.failed": "Branch update failed.",
   "org.label": "Organization",

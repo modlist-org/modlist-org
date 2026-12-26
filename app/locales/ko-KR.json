@@ -263,7 +263,7 @@
   "branch.rename": "이름 변경",
   "branch.delete": "브랜치 삭제",
   "branch.delete_confirm": "\"{name}\" 브랜치와 모든 버전을 삭제할까요?",
-  "branch.name_prompt": "브랜치 이름 (예: stable, beta, fork)",
+  "branch.name_prompt": "브랜치 이름 (예: beta)",
   "branch.empty": "이 브랜치에는 아직 버전이 없습니다.",
   "branch.failed": "브랜치 변경에 실패했습니다.",
   "org.label": "조직",
