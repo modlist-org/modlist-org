@@ -1318,24 +1318,24 @@ export const API_SECTIONS: ApiSection[] = [
         errors: ['400 Missing params', '403 Forbidden', '404 Version not found']
       },
       {
-        id: 'admin-toggle-developer',
+        id: 'admin-set-role',
         method: 'POST',
-        path: '/api/admin/toggle-developer',
+        path: '/api/admin/set-role',
         auth: 'admin',
         botBlocked: true,
         summary: {
-          en: 'Toggle verified developer or admin role on a human user.',
-          ko: '일반 사용자의 검증된 개발자 또는 관리자 역할을 전환합니다.',
-          zh: '切换普通用户的认证开发者或管理员角色。'
+          en: 'Set the role of a human user.',
+          ko: '일반 사용자의 역할을 지정합니다.',
+          zh: '设置普通用户的角色。'
         },
         params: [
           { name: 'targetUserId', in: 'body', type: 'string', required: true, description: '24-hex user ID (non-bot).' },
-          { name: 'role', in: 'body', type: '\'developer\' | \'admin\'', required: true, description: 'Role flag to toggle.' }
+          { name: 'role', in: 'body', type: '\'member\' | \'developer\' | \'admin\'', required: true, description: 'New role. Each one includes the ones before it.' }
         ],
         responseStatus: 200,
         responseBody: '{ "success": true, "user": { "id": "...", "username": "creator", "isVerifiedDeveloper": true, "isAdmin": false } }',
-        details: 'Enabling admin also enables isVerifiedDeveloper. Blocks self-revoking admin and modifying bot accounts.',
-        errors: ['400 Invalid params, self-lockout, or bot target', '403 Human admin required', '404 User not found']
+        details: 'Replaces /api/admin/toggle-developer. Admins are always verified developers. You cannot change your own role or a bot account.',
+        errors: ['400 Invalid params, own account, or bot target', '403 Human admin required', '404 User not found']
       },
       {
         id: 'admin-toggle-featured',

@@ -381,44 +381,37 @@
         </div>
 
         <div v-if="users.length > 0" class="rule-list users-list">
-          <div v-for="u in users" :key="u._id" class="rule-row rule-row-interactive user-row">
+          <div v-for="u in users" :key="u._id" class="rule-row user-row">
             <img :src="u.avatar || '/images/default_avatar.png'" alt="" class="user-avatar" @error="onAvatarError">
             <div class="user-names">
               <span class="user-global">
                 {{ u.globalName || u.username }}
                 <BotMark v-if="u.isBot" :owner="u.botOwner" />
+                <span v-if="u.isBot && u.isVerifiedDeveloper" class="status-pill badge-verified user-badge">{{ t('profile.role_verified_dev') }}</span>
+                <span v-if="u._id === user.id" class="user-you">({{ t('admin.you') }})</span>
               </span>
               <span class="user-sub">
-                @{{ u.username }} · <span class="user-id num">{{ u.discordId }}</span>
-                <template v-if="u.isBot && u.botOwner"> · {{ t('bot.automated_by', { owner: u.botOwner.globalName || `@${u.botOwner.username}` }) }}</template>
+                <CopyText :text="`@${u.username}`" :value="u.username" />
+                <CopyText class="user-id num" :text="u.discordId" :value="u.discordId" />
+                <span v-if="u.isBot && u.botOwner">{{ t('bot.automated_by', { owner: u.botOwner.globalName || `@${u.botOwner.username}` }) }}</span>
               </span>
             </div>
-            <div class="user-badges">
-              <span v-if="u.isAdmin" class="status-pill badge-admin">{{ t('profile.role_admin') }}</span>
-              <span v-if="u.isVerifiedDeveloper" class="status-pill badge-verified">{{ t('profile.role_verified_dev') }}</span>
-            </div>
-            <div class="user-actions">
-              <NuxtLink v-if="u.isBot" to="/bots" class="btn btn-secondary btn-sm">{{ t('bots.manage_link') }}</NuxtLink>
-              <template v-else>
-                <button
-                  type="button"
-                  class="btn btn-sm"
-                  :class="u.isVerifiedDeveloper ? 'btn-danger-outline' : 'btn-secondary'"
-                  @click="toggleRole(u._id, 'developer')"
-                >
-                  {{ u.isVerifiedDeveloper ? t('admin.remove_dev') : t('admin.make_dev') }}
-                </button>
-                <button
-                  v-if="u._id !== user.id"
-                  type="button"
-                  class="btn btn-sm"
-                  :class="u.isAdmin ? 'btn-danger-outline' : 'btn-secondary'"
-                  @click="toggleRole(u._id, 'admin')"
-                >
-                  {{ u.isAdmin ? t('admin.remove_admin') : t('admin.make_admin') }}
-                </button>
+            <NuxtLink v-if="u.isBot" to="/bots" class="btn btn-secondary user-control">{{ t('bots.manage_link') }}</NuxtLink>
+            <UIDropdown
+              v-else
+              class="user-control"
+              :model-value="roleOf(u)"
+              :values="USER_ROLES"
+              :display="roleLabel"
+              :aria-label="`${t('admin.role_title')}: @${u.username}`"
+              :disabled="u._id === user.id"
+              disable-reset
+              @update:model-value="(role: UserRole) => askRole(u, role)"
+            >
+              <template #icon="{ item }">
+                <svg aria-hidden="true" class="role-icon" :class="`is-${item}`" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path :d="ROLE_ICONS[item as UserRole]" /></svg>
               </template>
-            </div>
+            </UIDropdown>
           </div>
         </div>
         <div v-else class="empty-state">
@@ -456,6 +449,8 @@
             {{ t('pagination.next') }}
           </button>
         </div>
+
+        <RoleDialog v-if="roleChange" :user="roleChange.user" :role="roleChange.role" @changed="onRoleChanged" @close="roleChange = null" />
       </section>
     </template>
 
@@ -474,6 +469,8 @@ import { SITE_LOCALES } from '../utils/locales'
 import { gameLabelKey } from '../utils/games'
 import type { NotifyMode } from '../utils/notify'
 import { loaderLabel, platformLabel } from '../utils/loaders'
+import { ROLE_LABELS, USER_ROLES, roleOf } from '../utils/roles'
+import type { UserRole } from '../utils/roles'
 import type { ModTranslation, ModTranslations } from '../utils/locales'
 import { ref, computed, watch } from 'vue'
 import { useI18n, navigateTo, useSeoMeta } from '#imports'
@@ -766,31 +763,23 @@ const rejectVersion = async (modId: string, versionId: string) => {
   }
 }
 
-const toggleRole = async (targetUserId: string, role: 'developer' | 'admin') => {
-  try {
-    await $fetch('/api/admin/toggle-developer', {
-      method: 'POST',
-      body: { targetUserId, role }
-    })
-    // Update local user record
-    const localUserIndex = users.value.findIndex((u) => u._id === targetUserId)
-    if (localUserIndex > -1) {
-      const u = users.value[localUserIndex]
-      if (u) {
-        if (role === 'developer') {
-          u.isVerifiedDeveloper = !u.isVerifiedDeveloper
-          if (u.isAdmin) u.isVerifiedDeveloper = true
-        } else {
-          u.isAdmin = !u.isAdmin
-          if (u.isAdmin) u.isVerifiedDeveloper = true
-        }
-      }
-    }
-  } catch (err: unknown) {
-    console.error(err)
-    const error = err as { data?: { statusMessage?: string } }
-    alert(error.data?.statusMessage || 'Failed to toggle role.')
-  }
+// Role changes are confirmed by typing the username (RoleDialog)
+const ROLE_ICONS: Record<UserRole, string> = {
+  member: 'M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2M16 7a4 4 0 1 1-8 0 4 4 0 0 1 8 0',
+  developer: 'M20 6 9 17l-5-5',
+  admin: 'M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10Z'
+}
+const roleLabel = (role: UserRole) => t(ROLE_LABELS[role])
+const roleChange = ref<{ user: UserItem; role: UserRole } | null>(null)
+
+const askRole = (target: UserItem, role: UserRole) => {
+  if (role !== roleOf(target)) roleChange.value = { user: target, role }
+}
+
+const onRoleChanged = (role: UserRole) => {
+  if (!roleChange.value) return
+  roleChange.value.user.isAdmin = role === 'admin'
+  roleChange.value.user.isVerifiedDeveloper = role !== 'member'
 }
 
 const approveEdit = async (modId: string) => {
@@ -1324,7 +1313,7 @@ h1, h2, h3, .page-title {
 
 .user-row {
   display: grid;
-  grid-template-columns: 40px minmax(0, 1fr) auto auto;
+  grid-template-columns: 40px minmax(0, 1fr) auto;
   align-items: center;
   gap: var(--space-md);
   padding: var(--space-sm) var(--space-sm);
@@ -1346,9 +1335,10 @@ h1, h2, h3, .page-title {
 }
 
 .user-global {
-  display: inline-flex;
+  display: flex;
+  flex-wrap: wrap;
   align-items: center;
-  gap: 6px;
+  gap: 2px 6px;
   font-size: var(--text-body);
   font-weight: 600;
   overflow: hidden;
@@ -1356,29 +1346,48 @@ h1, h2, h3, .page-title {
   white-space: nowrap;
 }
 
+.user-you {
+  font-weight: 400;
+  color: var(--text-tertiary);
+}
+
 .user-sub {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 2px var(--space-sm);
   color: var(--text-tertiary);
   font-size: var(--text-sm);
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
 }
 
 .user-id {
   font-size: var(--text-compact);
 }
 
-.user-badges {
-  display: flex;
-  gap: var(--space-xs);
-  flex-wrap: wrap;
-  justify-content: flex-end;
+/* Same height as the Bot mark beside it */
+.user-badge {
+  height: 22px;
 }
 
-.user-actions {
-  display: flex;
-  gap: var(--space-xs);
-  justify-content: flex-end;
+/* Role picker, or the link to the bots page: one size */
+.user-control {
+  width: 200px;
+  height: 38px;
+}
+
+.role-icon {
+  width: 16px;
+  height: 16px;
+  flex-shrink: 0;
+  color: var(--text-tertiary);
+}
+
+.role-icon.is-developer {
+  color: var(--success);
+}
+
+.role-icon.is-admin {
+  color: var(--accent);
 }
 
 /* Access denied */
@@ -1409,18 +1418,13 @@ h1, h2, h3, .page-title {
   color: var(--text-secondary);
 }
 
-@media (max-width: 900px) {
+@media (max-width: 640px) {
   .user-row {
     grid-template-columns: 40px minmax(0, 1fr);
     row-gap: var(--space-sm);
   }
-  .user-badges,
-  .user-actions {
+  .user-control {
     grid-column: 2;
-    justify-content: flex-start;
-  }
-  .user-badges:empty {
-    display: none;
   }
 }
 
@@ -1465,9 +1469,6 @@ h1, h2, h3, .page-title {
 }
 
 @media (max-width: 480px) {
-  .user-actions {
-    flex-wrap: wrap;
-  }
   .review-foot-actions .btn {
     flex: 1;
   }
