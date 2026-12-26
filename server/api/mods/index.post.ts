@@ -5,7 +5,7 @@ import { collaboratorRows, dependencyRows, findModBySlug, hydrateMods, isOrgMemb
 import { actingUserIds, requireBotPermission } from '../../utils/bot'
 import { requireAllGamesAllowed } from '../../utils/admin'
 import { storeLogo } from '../../utils/logo'
-import { runInBackground, sendAdminPendingWebhook, sendDiscordWebhook } from '../../utils/webhook'
+import { parseNotifyMode, runInBackground, sendAdminPendingWebhook, sendDiscordWebhook } from '../../utils/webhook'
 
 export default defineEventHandler(async (event) => {
   const currentUser = event.context.user
@@ -47,6 +47,7 @@ export default defineEventHandler(async (event) => {
     })
   }
   requireAllGamesAllowed(currentUser, targetGames)
+  const notify = parseNotifyMode(body.notify, currentUser.isVerifiedDeveloper || currentUser.isAdmin)
 
   const { version, files, downloadUrl: normalizedDownloadUrl, platformDownloads: normalizedPlatformDownloads, loaderDownloads, gameVersion, isBeta } = parseVersionInput(body)
 
@@ -170,7 +171,9 @@ export default defineEventHandler(async (event) => {
         runInBackground(event, sendDiscordWebhook(
           event,
           hydrated,
-          { version, downloadUrl: normalizedDownloadUrl || files[0]!.url, changelog: initialChangelog, gameVersion, isBeta }
+          { version, downloadUrl: normalizedDownloadUrl || files[0]!.url, changelog: initialChangelog, gameVersion, isBeta },
+          false,
+          notify
         ), 'Discord webhook on creation')
       }
     } else {

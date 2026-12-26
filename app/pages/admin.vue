@@ -92,6 +92,7 @@
                 </div>
               </div>
               <div class="review-actions">
+                <NotifyDropdown v-model="notifyModes[mod._id]" class="review-notify" />
                 <button type="button" class="btn btn-sm btn-approve" @click="approveMod(mod._id)">
                   <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12 5 5 9-10" /></svg>
                   {{ t('admin.approve') }}
@@ -156,6 +157,7 @@
                 </div>
               </div>
               <div class="review-actions">
+                <NotifyDropdown v-model="notifyModes[ver.versionId]" class="review-notify" />
                 <button type="button" class="btn btn-sm btn-approve" @click="approveVersion(ver.modId, ver.versionId)">
                   <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12 5 5 9-10" /></svg>
                   {{ t('admin.approve') }}
@@ -470,6 +472,7 @@
 <script setup lang="ts">
 import { SITE_LOCALES } from '../utils/locales'
 import { gameLabelKey } from '../utils/games'
+import type { NotifyMode } from '../utils/notify'
 import { loaderLabel, platformLabel } from '../utils/loaders'
 import type { ModTranslation, ModTranslations } from '../utils/locales'
 import { ref, computed, watch } from 'vue'
@@ -619,6 +622,8 @@ interface UserItem {
 const pendingMods = ref<ModItem[]>([])
 const pendingVersions = ref<PendingVersion[]>([])
 const pendingEdits = ref<ModItem[]>([])
+// Discord notification choice per pending mod or version id; unset means the default (ping)
+const notifyModes = ref<Record<string, NotifyMode>>({})
 const users = ref<UserItem[]>([])
 const userSearchQuery = ref('')
 
@@ -705,7 +710,7 @@ const approveMod = async (modId: string) => {
   try {
     await $fetch('/api/admin/approve-mod', {
       method: 'POST',
-      body: { modId }
+      body: { modId, notify: notifyModes.value[modId] }
     })
     // Reload data
     await fetchData()
@@ -735,7 +740,7 @@ const approveVersion = async (modId: string, versionId: string) => {
   try {
     await $fetch('/api/admin/approve-version', {
       method: 'POST',
-      body: { modId, versionId }
+      body: { modId, versionId, notify: notifyModes.value[versionId] }
     })
     // Reload data
     await fetchData()
@@ -1033,8 +1038,13 @@ h1, h2, h3, .page-title {
 
 .review-actions {
   display: flex;
+  align-items: center;
   gap: var(--space-xs);
   flex-shrink: 0;
+}
+
+.review-actions .review-notify {
+  width: 210px;
 }
 
 .review-summary {
@@ -1424,6 +1434,10 @@ h1, h2, h3, .page-title {
     flex-basis: calc(100% - 64px);
   }
   .review-actions {
+    width: 100%;
+    flex-wrap: wrap;
+  }
+  .review-actions .review-notify {
     width: 100%;
   }
   .review-actions .btn {

@@ -3,15 +3,16 @@ import { mods, modVersions } from '../../db/schema'
 import { useDb } from '../../utils/db'
 import { requireModerator, rethrowOr500 } from '../../utils/admin'
 import { findModById, hydrateMods } from '../../utils/mod-repo'
-import { runInBackground, sendDiscordWebhook } from '../../utils/webhook'
+import { parseNotifyMode, runInBackground, sendDiscordWebhook } from '../../utils/webhook'
 
 export default defineEventHandler(async (event) => {
   requireModerator(event)
 
-  const { modId, versionId } = await readBody(event)
+  const { modId, versionId, notify: requestedNotify } = await readBody(event)
   if (!modId || !versionId) {
     throw createError({ statusCode: 400, statusMessage: 'Required parameters: modId and versionId.' })
   }
+  const notify = parseNotifyMode(requestedNotify, true)
 
   try {
     const db = useDb(event)
@@ -39,7 +40,8 @@ export default defineEventHandler(async (event) => {
           event,
           hydrated,
           { version: ver.version, downloadUrl: ver.downloadUrl, changelog: ver.changelog, gameVersion: ver.gameVersion, isBeta: ver.isBeta },
-          true
+          true,
+          notify
         ), 'Discord webhook on version approval')
       }
     }

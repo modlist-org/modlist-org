@@ -4,7 +4,7 @@ import { useDb, newId } from '../../../utils/db'
 import { normalizeVersionString, parseVersionInput } from '../../../utils/mod-platform'
 import { canManageMod, findBranch, findModBySlug, hydrateMods } from '../../../utils/mod-repo'
 import type { ModDto } from '../../../utils/mod-repo'
-import { runInBackground, sendAdminPendingWebhook, sendDiscordWebhook } from '../../../utils/webhook'
+import { parseNotifyMode, runInBackground, sendAdminPendingWebhook, sendDiscordWebhook } from '../../../utils/webhook'
 import { requireBotPermission } from '../../../utils/bot'
 
 export default defineEventHandler(async (event) => {
@@ -26,7 +26,9 @@ export default defineEventHandler(async (event) => {
     })
   }
 
-  const input = parseVersionInput(await readBody(event))
+  const body = await readBody(event)
+  const input = parseVersionInput(body)
+  const notify = parseNotifyMode(body.notify, currentUser.isVerifiedDeveloper || currentUser.isAdmin)
   const { version, files, downloadUrl: normalizedDownloadUrl, platformDownloads: normalizedPlatformDownloads, loaderDownloads, changelog, gameVersion } = input
 
   try {
@@ -102,7 +104,8 @@ export default defineEventHandler(async (event) => {
           event,
           hydrated as ModDto,
           { version, downloadUrl: normalizedDownloadUrl || files[0]!.url, changelog: changelog || '', gameVersion: gameVersion || '', isBeta },
-          true
+          true,
+          notify
         ), 'Discord webhook on version update')
       }
     } else if (mod.isApproved) {

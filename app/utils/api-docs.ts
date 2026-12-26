@@ -95,6 +95,7 @@ export const API_ENUMS: Array<{ name: string; values: string; notes: string }> =
   { name: 'Locale', values: 'en-US | ko-KR | zh-CN', notes: 'Supported UI and mod translation locales.' },
   { name: 'sortBy', values: 'downloads_desc | downloads | downloads_asc | name_asc | name_desc | created | updated', notes: 'Default: downloads_desc. Featured mods always sort first.' },
   { name: 'OrgRole', values: 'owner | member', notes: 'Organizations must retain at least one accepted owner.' },
+  { name: 'NotifyMode', values: 'ping | silent | none', notes: 'Discord announcement: with role pings, without pings, or none. Default: ping.' },
   { name: 'Resource ID', values: '/^[0-9a-f]{24}$/', notes: '24-character lowercase hex identifier.' },
   { name: 'Logo input', values: '"" | /logos/<hash>.<ext> | https://... | data:<mime>;base64,...', notes: 'PNG, JPEG, GIF, WebP, AVIF, or SVG up to 1 MB; stored in R2.' }
 ]
@@ -440,6 +441,7 @@ export const API_SECTIONS: ApiSection[] = [
           { name: 'changelog', in: 'body', type: 'string', default: 'Initial release', description: 'Initial version changelog.' },
           { name: 'gameVersion', in: 'body', type: 'string', description: 'Default game version (max 40 chars) for files without one.' },
           { name: 'isBeta', in: 'body', type: 'boolean', default: 'false', description: 'If true, creates a beta branch alongside main for the initial version.' },
+          { name: 'notify', in: 'body', type: 'NotifyMode', default: 'ping', description: 'Discord announcement for this release. Only verified developers and admins can change it.' },
           { name: 'organizationId', in: 'body', type: 'string', description: 'Assign ownership to an organization you belong to.' },
           { name: 'collaboratorIds', in: 'body', type: 'string[]', description: '24-hex user IDs to invite as pending collaborators.' },
           { name: 'dependencies', in: 'body', type: 'string[]', description: '24-hex mod IDs sharing at least one target game.' },
@@ -453,7 +455,7 @@ export const API_SECTIONS: ApiSection[] = [
   "mod": { "id": "65f1a2b3c4d5e6f708192a3d", "slug": "example-mod", "isApproved": true }
 }`,
         details: 'Verified developers, admins, and bots with mods:auto_approve skip moderation and publish immediately; others enter the review queue.',
-        errors: ['400 Validation error or duplicate slug', '401 Unauthorized', '403 Missing mods:create scope, not an org member, or all games without admin'],
+        errors: ['400 Validation error or duplicate slug', '401 Unauthorized', '403 Missing mods:create scope, not an org member, all games without admin, or notify changed by an unverified user'],
         example: `curl -X POST {{origin}}/api/mods \\
   -H "Authorization: Bearer <token>" \\
   -H "Content-Type: application/json" \\
@@ -654,7 +656,8 @@ export const API_SECTIONS: ApiSection[] = [
           { name: 'branchId', in: 'body', type: 'string', description: 'Target branch ID (defaults to betaBranchId if isBeta, else defaultBranchId).' },
           { name: 'isBeta', in: 'body', type: 'boolean', default: 'false', description: 'Targets betaBranchId when branchId is omitted.' },
           { name: 'changelog', in: 'body', type: 'string', description: 'Release notes (Markdown supported).' },
-          { name: 'gameVersion', in: 'body', type: 'string', description: 'Default game version (max 40 chars) for files missing one.' }
+          { name: 'gameVersion', in: 'body', type: 'string', description: 'Default game version (max 40 chars) for files missing one.' },
+          { name: 'notify', in: 'body', type: 'NotifyMode', default: 'ping', description: 'Discord announcement for this release. Only verified developers and admins can change it.' }
         ],
         responseStatus: 200,
         responseBody: `{
@@ -669,7 +672,7 @@ export const API_SECTIONS: ApiSection[] = [
   }
 }`,
         details: 'Overwrites an existing unapproved/rejected version with the same normalized label in that branch; rejects duplicates of approved versions. Auto-approved for verified developers, admins, and bots with mods:auto_approve.',
-        errors: ['400 Invalid input or duplicate approved version', '401 Unauthorized', '403 Forbidden', '404 Mod not found'],
+        errors: ['400 Invalid input or duplicate approved version', '401 Unauthorized', '403 Forbidden, or notify changed by an unverified user', '404 Mod not found'],
         example: `curl -X POST {{origin}}/api/mods/example-mod/versions \\
   -H "Authorization: Bearer <token>" \\
   -H "Content-Type: application/json" \\
@@ -1178,7 +1181,10 @@ export const API_SECTIONS: ApiSection[] = [
           ko: '대기 중인 모드와 포함된 모든 버전을 승인합니다.',
           zh: '批准待审核的模组及其所有版本。'
         },
-        params: [{ name: 'modId', in: 'body', type: 'string', required: true, description: '24-hex mod ID.' }],
+        params: [
+          { name: 'modId', in: 'body', type: 'string', required: true, description: '24-hex mod ID.' },
+          { name: 'notify', in: 'body', type: 'NotifyMode', default: 'ping', description: 'Discord announcement for this release.' }
+        ],
         responseStatus: 200,
         responseBody: '{ "success": true, "message": "Mod approved successfully." }',
         details: 'Clears rejectionReason and dispatches the public new-mod Discord webhook if previously unapproved.',
@@ -1283,7 +1289,8 @@ export const API_SECTIONS: ApiSection[] = [
         },
         params: [
           { name: 'modId', in: 'body', type: 'string', required: true, description: '24-hex mod ID.' },
-          { name: 'versionId', in: 'body', type: 'string', required: true, description: '24-hex version ID.' }
+          { name: 'versionId', in: 'body', type: 'string', required: true, description: '24-hex version ID.' },
+          { name: 'notify', in: 'body', type: 'NotifyMode', default: 'ping', description: 'Discord announcement for this release.' }
         ],
         responseStatus: 200,
         responseBody: '{ "success": true, "message": "Version approved successfully." }',

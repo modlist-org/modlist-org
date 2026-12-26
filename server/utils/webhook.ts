@@ -53,6 +53,22 @@ interface DiscordEmbed {
   }
 }
 
+// How a release is announced: with role pings, without them, or not at all (keep in sync with app/utils/notify.ts)
+export const NOTIFY_MODES = ['ping', 'silent', 'none'] as const
+export type NotifyMode = typeof NOTIFY_MODES[number]
+
+// Reads `notify` from a request body; only trusted users may change it from the default
+export function parseNotifyMode(value: unknown, canChange: boolean): NotifyMode {
+  const mode = NOTIFY_MODES.find((m) => m === (value ?? 'ping'))
+  if (!mode) {
+    throw createError({ statusCode: 400, statusMessage: `Invalid notify mode. Use one of: ${NOTIFY_MODES.join(', ')}.` })
+  }
+  if (mode !== 'ping' && !canChange) {
+    throw createError({ statusCode: 403, statusMessage: 'Only verified developers can change Discord notifications.' })
+  }
+  return mode
+}
+
 const GAME_LABELS: Record<string, string> = {
   [ALL_GAMES]: 'All Games',
   'adofai': 'A Dance of Fire and Ice',
@@ -91,8 +107,10 @@ export async function sendDiscordWebhook(
   event: H3Event,
   mod: WebhookMod,
   specificVersion?: { version: string; downloadUrl: string; changelog?: string; gameVersion?: string; isBeta?: boolean },
-  isUpdate: boolean = false
+  isUpdate: boolean = false,
+  notify: NotifyMode = 'ping'
 ) {
+  if (notify === 'none') return
   const config = useRuntimeConfig(event)
   const webhookUrl = config.discordWebhookUrl
   if (!webhookUrl) {
@@ -216,7 +234,7 @@ export async function sendDiscordWebhook(
     if (!isBeta && roles.ping) pings.add(`<@&${roles.ping}>`)
     if (roles.all) pings.add(`<@&${roles.all}>`)
   }
-  const content = pings.size > 0 ? [...pings].join(' ') : undefined
+  const content = notify === 'ping' && pings.size > 0 ? [...pings].join(' ') : undefined
 
   try {
     const payload = {

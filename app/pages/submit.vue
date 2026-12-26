@@ -189,6 +189,12 @@
               :label="t('submit.is_beta_label', 'Mark as Beta Version')"
             />
           </div>
+
+          <div v-if="user?.isVerifiedDeveloper || user?.isAdmin" class="form-group">
+            <label>{{ t('notify.label') }}</label>
+            <NotifyDropdown v-model="form.notify" />
+            <span class="form-help-text">{{ t('notify.help') }}</span>
+          </div>
         </div>
       </section>
 
@@ -333,6 +339,7 @@ import { MAX_LOGO_BYTES, MAX_SOURCE_BYTES, dataUrlBytes, prepareLogo } from '../
 import type { ModTranslations } from '../utils/locales'
 import { emptyFileRow, filesToBody, hasFile } from '../utils/loaders'
 import { sharesGame, targetGameOptions } from '../utils/games'
+import type { NotifyMode } from '../utils/notify'
 import { ref, onMounted, computed, watch } from 'vue'
 import { useI18n, navigateTo, useSeoMeta } from '#imports'
 import { useAuth } from '../composables/useAuth'
@@ -373,6 +380,7 @@ const form = ref({
   files: [emptyFileRow()],
   changelog: '',
   isBeta: false,
+  notify: 'ping' as NotifyMode,
   organizationId: ''
 })
 

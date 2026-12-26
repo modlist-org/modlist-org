@@ -18,6 +18,7 @@
       @click="toggle"
       @keydown="onKeydown"
     >
+      <slot name="icon" :item="modelValue" />
       <span class="ui-dropdown-label" :class="{ 'is-placeholder': isPlaceholder }">
         {{ selectedLabel }}
       </span>
@@ -59,6 +60,7 @@
             @click="selectItem(item)"
             @mouseenter="activeIndex = idx"
           >
+            <slot name="icon" :item="item" />
             <span class="ui-dropdown-option-text">{{ display(item) }}</span>
             <svg
               v-if="item === modelValue"
@@ -338,6 +340,7 @@ onBeforeUnmount(() => {
 }
 
 .ui-dropdown-label {
+  flex: auto;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -409,6 +412,7 @@ onBeforeUnmount(() => {
 }
 
 .ui-dropdown-option-text {
+  flex: auto;
   overflow: hidden;
   text-overflow: ellipsis;
 }

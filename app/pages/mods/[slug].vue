@@ -413,6 +413,12 @@
               />
             </div>
 
+            <div v-if="!editingVersion && (user?.isVerifiedDeveloper || user?.isAdmin)" class="form-group">
+              <label>{{ t('notify.label') }}</label>
+              <NotifyDropdown v-model="updateNotify" />
+              <span class="form-help-text">{{ t('notify.help') }}</span>
+            </div>
+
             <div v-if="formError" class="callout callout-danger form-message">
               {{ formError }}
             </div>
@@ -444,6 +450,7 @@
           >
             {{ mod.isFeatured ? t('admin.unfeature_mod', 'Unfeature Mod') : t('admin.feature_mod', 'Feature Mod') }}
           </button>
+          <NotifyDropdown v-if="!mod.isApproved" v-model="approveNotify" />
           <button v-if="!mod.isApproved" type="button" class="btn btn-sm btn-success" @click="adminApprove">
             {{ t('admin.approve_mod') }}
           </button>
@@ -667,6 +674,7 @@ import { getCachedApiData, prefetchRoute, setCachedApiData, useCachedApiFetch } 
 import { renderSafeMarkdown } from '../../utils/markdown'
 import { SITE_LOCALES } from '../../utils/locales'
 import { gameLabelKey } from '../../utils/games'
+import type { NotifyMode } from '../../utils/notify'
 import { emptyFileRow, filesFromApi, filesToBody, hasFile, loaderLabel, platformLabel } from '../../utils/loaders'
 import type { ModTranslations } from '../../utils/locales'
 
@@ -1004,6 +1012,8 @@ const updateForm = ref({
   changelog: '',
   branchId: selectedBranchId.value
 })
+const updateNotify = ref<NotifyMode>('ping')
+const approveNotify = ref<NotifyMode>('ping')
 const hasUpdateDownload = computed(() => hasFile(updateForm.value.files))
 const submittingUpdate = ref(false)
 const editingVersionId = ref<string | null>(null)
@@ -1300,7 +1310,8 @@ const submitUpdate = async () => {
         version: updateForm.value.version,
         changelog: updateForm.value.changelog,
         branchId: updateForm.value.branchId,
-        files: filesToBody(updateForm.value.files)
+        files: filesToBody(updateForm.value.files),
+        notify: isEditing ? undefined : updateNotify.value
       }
     })
 
@@ -1315,6 +1326,7 @@ const submitUpdate = async () => {
     // Reset Form
     editingVersionId.value = null
     updateForm.value = emptyUpdateForm()
+    updateNotify.value = 'ping'
 
     // Refresh details after a short delay
     setTimeout(() => {
@@ -1334,7 +1346,7 @@ const adminApprove = async () => {
   try {
     await $fetch('/api/admin/approve-mod', {
       method: 'POST',
-      body: { modId: mod.value?._id }
+      body: { modId: mod.value?._id, notify: approveNotify.value }
     })
     await fetchModDetails()
   } catch (e) {
